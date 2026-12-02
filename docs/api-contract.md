@@ -1,0 +1,82 @@
+# SparkWatch API contract (current backend)
+
+Base URL for local development: `http://127.0.0.1:8000`. Interactive documentation: `/docs`. The routes below are implementation choices for this project, not endpoints specified by the abstract.
+
+## Shared rules
+
+- Every `/api/v1` route except login needs `Authorization: Bearer <access_token>`.
+- Login returns a 30-minute JWT. Send email and password as JSON. The server checks the signed token on every protected request.
+- `401` means missing or invalid login, `403` means the role or assigned scope lacks access, `404` means a requested item does not exist, `409` means a duplicate conflicts with a database constraint, and `422` means invalid input.
+- A resident sees only their assigned unit and its meters/readings. A manager sees one assigned building. An admin sees all buildings. Only admins can create buildings, floors, units, meters, and users. Residents and managers may enter readings within their scope; CSV upload is for managers and admins.
+- Readings are **usage during an interval**, never cumulative counter values. Electricity uses kWh; water uses litres. Timestamps must include a timezone, and responses are normalized to UTC. Duplicate `meter_id` + timestamp pairs are rejected.
+- All data currently comes from manually entered or simulated readings. Do not present it as real campus measurements.
+
+## Routes
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Public process check |
+| POST | `/api/v1/auth/login` | Get a bearer token |
+| GET | `/api/v1/auth/me` | Current account and role |
+| POST | `/api/v1/users` | Admin creates a user |
+| GET / POST | `/api/v1/buildings` | List or create buildings |
+| GET | `/api/v1/buildings/{building_id}` | Get one building |
+| GET / POST | `/api/v1/floors` | List or create floors |
+| GET / POST | `/api/v1/units` | List or create units |
+| GET / POST | `/api/v1/meters` | List or create meters |
+| GET / POST | `/api/v1/readings` | Filter history or enter one reading |
+| POST | `/api/v1/readings/upload` | Import a CSV file |
+| GET | `/api/v1/dashboard/summary` | Electricity, water, meter, alert totals |
+| GET | `/api/v1/dashboard/timeseries` | UTC day, week, or month chart points |
+
+### Example: login
+
+`POST /api/v1/auth/login`
+
+```json
+{"email":"admin@example.local","password":"your local password"}
+```
+
+Response: `{"access_token":"...","token_type":"bearer"}`. Do not put a token in source control.
+
+### Example: hierarchy
+
+Create a building with `{"name":"Demo Hostel"}`. Use its returned `id` to create a floor with `{"building_id":1,"label":"Ground"}`. Use that floor's ID to create a unit with `{"floor_id":1,"name":"Room 101","wing":"A"}`. Use the unit's ID to create a meter with `{"unit_id":1,"meter_type":"electricity","label":"Room 101 electricity"}`. IDs shown here are examples; use the IDs returned by your own database.
+
+### Example: reading
+
+`POST /api/v1/readings`
+
+```json
+{
+  "meter_id": 1,
+  "timestamp_utc": "2026-12-02T06:30:00Z",
+  "value": 4.2,
+  "source": "manual"
+}
+```
+
+Valid `source` values: `manual`, `csv`, `simulator`. A reading is stored only for a known active meter within the caller's scope. The response includes its database `id` and UTC timestamp.
+
+`GET /api/v1/readings` accepts `meter_id`, `from`, `to`, and `limit` query parameters. The `from` and `to` values must include timezones. Results are ordered oldest first and limited to 1000 per request.
+
+### CSV upload
+
+`POST /api/v1/readings/upload` accepts a multipart form file with this header and UTF-8 text:
+
+```csv
+meter_id,timestamp_utc,value,source
+1,2026-12-02T06:30:00Z,4.2,csv
+```
+
+The response has `accepted`, `rejected`, and `errors` with line numbers. Each row uses the same ingestion function as manual entry. The maximum file size is 2 MB. Valid rows are saved even if other rows in the file are rejected.
+
+### Dashboard
+
+`GET /api/v1/dashboard/summary` accepts optional `building_id`, `from`, and `to`. It returns `electricity_kwh`, `water_litres`, `meter_count`, and `active_alerts`. The alert count is currently a placeholder `0` until the analytics alert integration is built.
+
+`GET /api/v1/dashboard/timeseries` requires `meter_type=electricity` or `meter_type=water`. It also accepts optional `building_id`, `interval=day|week|month`, `from`, and `to`. Each point has `timestamp` and `usage`. Buckets currently use UTC calendar boundaries.
+
+## Current limits
+
+The API does not yet calculate alerts, forecasts, bills, carbon scores, or savings targets. The frontend and simulator are separate team work. A local development database should not be exposed on the internet as a production service.

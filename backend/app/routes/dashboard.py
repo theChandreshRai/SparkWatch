@@ -1,0 +1,104 @@
+"""Basic usage totals and chart data."""
+
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import AwareDatetime
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.database import get_session
+from app.models import Floor, Meter, Reading, Unit, User
+from app.schemas import DashboardSummary, TimeseriesPoint
+from app.security import current_user, resolve_scope
+
+router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
+
+
+def scoped_readings(
+    session: Session,
+    building_id: int | None,
+    from_: datetime | None,
+    to: datetime | None,
+    meter_type: str | None = None,
+    unit_id: int | None = None,
+) -> list[tuple[Reading, str]]:
+    statement = (
+        select(Reading, Meter.meter_type)
+        .join(Meter, Reading.meter_id == Meter.id)
+        .join(Unit, Meter.unit_id == Unit.id)
+        .join(Floor, Unit.floor_id == Floor.id)
+    )
+    if building_id is not None:
+        statement = statement.where(Floor.building_id == building_id)
+    if unit_id is not None:
+        statement = statement.where(Unit.id == unit_id)
+    if meter_type is not None:
+        statement = statement.where(Meter.meter_type == meter_type)
+    if from_ is not None:
+        statement = statement.where(Reading.timestamp_utc >= from_.astimezone(timezone.utc))
+    if to is not None:
+        statement = statement.where(Reading.timestamp_utc <= to.astimezone(timezone.utc))
+    return list(session.execute(statement))
+
+
+def check_dates(from_: datetime | None, to: datetime | None) -> None:
+    if from_ is not None and to is not None and from_ > to:
+        raise HTTPException(status_code=422, detail="from must be before to")
+
+
+@router.get("/summary", response_model=DashboardSummary)
+def summary(
+    building_id: int | None = Query(default=None, gt=0),
+    from_: AwareDatetime | None = Query(default=None, alias="from"),
+    to: AwareDatetime | None = None,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+):
+    check_dates(from_, to)
+    building_id, unit_id = resolve_scope(session, user, building_id)
+    totals = {"electricity": 0.0, "water": 0.0}
+    for reading, meter_type in scoped_readings(session, building_id, from_, to, unit_id=unit_id):
+        totals[meter_type] += reading.value
+
+    count_query = select(func.count(Meter.id)).join(Unit).join(Floor)
+    if building_id is not None:
+        count_query = count_query.where(Floor.building_id == building_id)
+    if unit_id is not None:
+        count_query = count_query.where(Unit.id == unit_id)
+    meter_count = session.scalar(count_query) or 0
+    return {
+        "electricity_kwh": totals["electricity"],
+        "water_litres": totals["water"],
+        "meter_count": meter_count,
+        "active_alerts": 0,
+    }
+
+
+@router.get("/timeseries", response_model=list[TimeseriesPoint])
+def timeseries(
+    meter_type: Literal["electricity", "water"],
+    building_id: int | None = Query(default=None, gt=0),
+    interval: Literal["day", "week", "month"] = "day",
+    from_: AwareDatetime | None = Query(default=None, alias="from"),
+    to: AwareDatetime | None = None,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+):
+    check_dates(from_, to)
+    building_id, unit_id = resolve_scope(session, user, building_id)
+    buckets: dict[datetime, float] = defaultdict(float)
+    for reading, _ in scoped_readings(session, building_id, from_, to, meter_type, unit_id):
+        moment = reading.timestamp_utc.astimezone(timezone.utc)
+        day = moment.replace(hour=0, minute=0, second=0, microsecond=0)
+        if interval == "week":
+            day -= timedelta(days=day.weekday())
+        elif interval == "month":
+            day = day.replace(day=1)
+        buckets[day] += reading.value
+    return [
+        {"timestamp": timestamp, "usage": usage}
+        for timestamp, usage in sorted(buckets.items())
+    ]
