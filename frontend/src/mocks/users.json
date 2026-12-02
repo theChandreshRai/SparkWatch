@@ -1,0 +1,23 @@
+[
+  {
+    "id": "u-admin",
+    "name": "Aarav Mehta",
+    "email": "admin@demo.com",
+    "role": "admin",
+    "unit_id": null
+  },
+  {
+    "id": "u-manager",
+    "name": "Priya Nair",
+    "email": "manager@demo.com",
+    "role": "manager",
+    "unit_id": null
+  },
+  {
+    "id": "u-resident",
+    "name": "Rohan Sharma",
+    "email": "resident@demo.com",
+    "role": "resident",
+    "unit_id": "unit-101"
+  }
+]
