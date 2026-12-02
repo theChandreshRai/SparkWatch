@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: #f6f7f4;
+  --color-surface: #ffffff;
+  --color-border: #e4e7e0;
+
+  --color-text-primary: #1c2b2d;
+  --color-text-secondary: #5e6b6b;
+
+  --color-brand: #2f7d6b;
+  --color-brand-hover: #276a5b;
+  --color-brand-tint: #e3f1ec;
+
+  --color-electricity: #e0a23a;
+  --color-electricity-tint: #fbf1dc;
+
+  --color-water: #3e8ebf;
+  --color-water-tint: #e1f0f8;
+
+  --color-success: #3f9b6a;
+  --color-success-tint: #e4f3eb;
+  --color-warning: #d9822b;
+  --color-warning-tint: #fbf0e4;
+  --color-danger: #c95454;
+  --color-danger-tint: #f9e8e8;
+}
+
+.dark {
+  --color-bg: #121a1b;
+  --color-surface: #1b2526;
+  --color-border: #2a3637;
+
+  --color-text-primary: #e8eeea;
+  --color-text-secondary: #9aa8a6;
+
+  --color-brand: #3d9a85;
+  --color-brand-hover: #318370;
+  --color-brand-tint: #1b332e;
+
+  --color-electricity-tint: #332917;
+  --color-water-tint: #172b38;
+  --color-success-tint: #193124;
+  --color-warning-tint: #332515;
+  --color-danger-tint: #341d1d;
+}
+
+@layer base {
+  body {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+  }
+
+  /* Accessible focus ring across all interactive elements */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

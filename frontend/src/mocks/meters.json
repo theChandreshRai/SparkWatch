@@ -1,0 +1,74 @@
+[
+  {
+    "id": "m-1",
+    "unit_id": "unit-101",
+    "unit_name": "Room 101",
+    "building_name": "Hostel A",
+    "meter_type": "electricity",
+    "label": "Main Circuit",
+    "active": true
+  },
+  {
+    "id": "m-2",
+    "unit_id": "unit-101",
+    "unit_name": "Room 101",
+    "building_name": "Hostel A",
+    "meter_type": "water",
+    "label": "Domestic Supply",
+    "active": true
+  },
+  {
+    "id": "m-3",
+    "unit_id": "unit-102",
+    "unit_name": "Room 102",
+    "building_name": "Hostel A",
+    "meter_type": "electricity",
+    "label": "Main Circuit",
+    "active": true
+  },
+  {
+    "id": "m-4",
+    "unit_id": "unit-102",
+    "unit_name": "Room 102",
+    "building_name": "Hostel A",
+    "meter_type": "water",
+    "label": "Domestic Supply",
+    "active": true
+  },
+  {
+    "id": "m-5",
+    "unit_id": "unit-201",
+    "unit_name": "Room 201",
+    "building_name": "Hostel A",
+    "meter_type": "electricity",
+    "label": "Main Circuit",
+    "active": true
+  },
+  {
+    "id": "m-6",
+    "unit_id": "unit-202",
+    "unit_name": "Room 202",
+    "building_name": "Hostel A",
+    "meter_type": "water",
+    "label": "Washroom Line",
+    "active": false
+  },
+  {
+    "id": "m-7",
+    "unit_id": "unit-lib-hall",
+    "unit_name": "Reading Hall",
+    "building_name": "Library Block",
+    "meter_type": "electricity",
+    "label": "HVAC & Lighting",
+    "active": true
+  },
+  {
+    "id": "m-8",
+    "unit_id": "unit-lib-lab",
+    "unit_name": "Study & Archive Wing",
+    "building_name": "Library Block",
+    "meter_type": "water",
+    "label": "Chilled & Restroom Line",
+    "active": true
+  }
+]

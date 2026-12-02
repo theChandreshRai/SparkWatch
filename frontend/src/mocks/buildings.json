@@ -1,0 +1,44 @@
+[
+  {
+    "id": "b-hostel-a",
+    "name": "Hostel A",
+    "floors": [
+      {
+        "id": "f-ha-1",
+        "label": "Floor 1",
+        "units": [
+          { "id": "unit-101", "name": "Room 101", "wing": "East" },
+          { "id": "unit-102", "name": "Room 102", "wing": "East" }
+        ]
+      },
+      {
+        "id": "f-ha-2",
+        "label": "Floor 2",
+        "units": [
+          { "id": "unit-201", "name": "Room 201", "wing": "West" },
+          { "id": "unit-202", "name": "Room 202", "wing": "West" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b-library",
+    "name": "Library Block",
+    "floors": [
+      {
+        "id": "f-lib-g",
+        "label": "Ground Floor",
+        "units": [
+          { "id": "unit-lib-hall", "name": "Reading Hall", "wing": "North" }
+        ]
+      },
+      {
+        "id": "f-lib-1",
+        "label": "First Floor",
+        "units": [
+          { "id": "unit-lib-lab", "name": "Study & Archive Wing", "wing": "South" }
+        ]
+      }
+    ]
+  }
+]
