@@ -1,4 +1,7 @@
 # Byte-compiled / optimized / DLL files
+node_modules/
+frontend/dist/
+.env.*.local
 __pycache__/
 *.py[codz]
 *$py.class
@@ -221,4 +224,3 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-*.db

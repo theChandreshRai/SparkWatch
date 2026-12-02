@@ -1,22 +1,26 @@
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy.engine import URL
+from sqlalchemy.orm import Session
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[1] / ".env", interpolate=False)
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sparkwatch.db")
+database_url = URL.create(
+    drivername="postgresql+psycopg",
+    username=os.environ["DB_USER"],
+    password=os.environ["DB_PASSWORD"],
+    host=os.environ["DB_HOST"],
+    port=int(os.environ["DB_PORT"]),
+    database=os.environ["DB_NAME"],
+)
 
-connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
-engine = create_engine(DATABASE_URL, connect_args=connect_args)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-Base = declarative_base()
+engine = create_engine(database_url, pool_pre_ping=True)
 
 
-def get_db():
-    """FastAPI dependency: yields a DB session and closes it afterwards."""
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+def get_session():
+    """Give one request a database session and close it afterward."""
+    with Session(engine) as session:
+        yield session
