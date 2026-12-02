@@ -1,0 +1,5 @@
+meter_id,building_id,meter_type,meter_name,unit
+M001,B001,electricity,Academic Electricity Meter,kWh
+M002,B001,water,Academic Water Meter,litres
+M003,B002,electricity,Hostel Electricity Meter,kWh
+M004,B002,water,Hostel Water Meter,litres
