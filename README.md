@@ -1,2 +1,57 @@
 # SparkWatch
-Smart Energy and Water Monitoring for Campus Buildings
+
+Smart energy and water monitoring for campus buildings. The backend accepts interval usage readings: electricity in kWh and water in litres. See the [project plan](docs/SPARKWATCH_PROJECT_PLAN.md) for team ownership and later features.
+
+## Backend quick start (Windows PowerShell)
+
+Install Python and PostgreSQL, then create an empty PostgreSQL database called `sparkwatch_dev`. From the repository root:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Edit `backend/.env` with your local database password. Generate a signing secret with `python -c "import secrets; print(secrets.token_hex(32))"` and put the result in `JWT_SECRET`. Never commit `.env` or share a real password.
+
+Create the tables and your first admin account:
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m scripts.seed_admin --email admin@example.local
+```
+
+The admin script asks for a password without showing it. Start the API:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs`. Use `POST /api/v1/auth/login` with the admin email and password, copy the returned `access_token`, and click **Authorize** to enter it. `GET /health` remains public.
+
+Create a building, floor, unit, and meter in that order. Then post a reading using the meter's ID. `GET /api/v1/dashboard/summary` and `/timeseries` show usage totals and chart points. The [API contract](docs/api-contract.md) has request examples and role rules.
+
+## Backend tests
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Tests use an isolated in-memory database. They do not change your local PostgreSQL data.
+
+## Frontend scaffold
+
+In a second PowerShell terminal, from the repository root:
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+Open the local URL printed by Vite, usually `http://localhost:5173`. PowerShell on this Windows laptop blocks `npm.ps1`, so the commands use `npm.cmd`. The frontend uses `http://127.0.0.1:8000` as its default API address; copy `frontend/.env.example` to `frontend/.env` if you need a different backend URL. Restart Vite after changing that file.
+
+The scaffold owns the router, login state, and `src/api/client.js`. Frontend pages and dashboard components can be added without creating another API client.
