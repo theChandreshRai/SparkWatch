@@ -52,6 +52,6 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open the local URL printed by Vite, usually `http://localhost:5173`. PowerShell on this Windows laptop blocks `npm.ps1`, so the commands use `npm.cmd`. The frontend uses `http://127.0.0.1:8000` as its default API address; copy `frontend/.env.example` to `frontend/.env` if you need a different backend URL. Restart Vite after changing that file.
+Open the local URL printed by Vite, usually `http://localhost:5173`. PowerShell on this Windows laptop blocks `npm.ps1`, so the commands use `npm.cmd`.
 
-The scaffold owns the router, login state, and `src/api/client.js`. Frontend pages and dashboard components can be added without creating another API client.
+The frontend contributor's pages currently use the mock adapter in `frontend/src/services/dataSource.js`, including demo login. The real backend client is available in `frontend/src/api/client.js`, but the pages are not connected to it yet. Its default API address is `http://127.0.0.1:8000`; copy `frontend/.env.example` to `frontend/.env` if you need a different backend URL. Restart Vite after changing that file.

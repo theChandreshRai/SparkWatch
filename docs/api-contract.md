@@ -80,3 +80,5 @@ The response has `accepted`, `rejected`, and `errors` with line numbers. Each ro
 ## Current limits
 
 The API does not yet calculate alerts, forecasts, bills, carbon scores, or savings targets. The frontend and simulator are separate team work. A local development database should not be exposed on the internet as a production service.
+
+The current frontend uses mock data and mock login. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. Convert or map those fields before uploading the simulator CSV; the files are not directly interchangeable yet.
