@@ -33,7 +33,7 @@ export default function UsageChart() {
     setLoading(true)
     setError('')
     try {
-      const result = await getReadingsSeries('all', range, meterType)
+      const result = await getReadingsSeries(range, meterType)
       setSeries({
         points: Array.isArray(result?.points) ? result.points : [],
         unit: result?.unit || (meterType === 'water' ? 'litres' : 'kWh'),

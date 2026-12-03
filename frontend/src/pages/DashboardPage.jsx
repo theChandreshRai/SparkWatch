@@ -64,11 +64,10 @@ export default function DashboardPage() {
           />
           <StatCard
             title="Active Alerts"
-            value={loading ? null : summary?.activeAlertsCount ?? 0}
-            unit="new"
+            value={loading ? null : '—'}
             icon={AlertTriangle}
             accent="danger"
-            subtitle="Unacknowledged anomalies"
+            subtitle="Alert integration pending"
             loading={loading}
           />
           <StatCard
@@ -122,8 +121,8 @@ export default function DashboardPage() {
             ) : latestAlerts.length === 0 ? (
               <EmptyState
                 icon={Bell}
-                title="No alerts right now"
-                message="All monitored meters are operating within expected limits."
+                title="Alerts not connected yet"
+                message="Detected alerts will appear here after alert storage and API integration."
               />
             ) : (
               <ul className="space-y-3">

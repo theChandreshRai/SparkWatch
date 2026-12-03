@@ -7,16 +7,12 @@
  * changing any UI component.
  */
 
-import metersMock from '../mocks/meters.json'
 import alertsMock from '../mocks/alerts.json'
-import { initialReadings } from '../mocks/readings.js'
 import { getISTDateKey } from '../utils/formatters.js'
 import { apiRequest } from '../api/client.js'
 
 const MOCK_DELAY_MS = 400
 
-// In-memory state for newly entered mock readings.
-let readingsStore = [...initialReadings]
 const alertsStore = [...alertsMock]
 
 function delay(ms = MOCK_DELAY_MS) {
@@ -24,100 +20,38 @@ function delay(ms = MOCK_DELAY_MS) {
 }
 
 export async function getDashboardSummary() {
-  await delay()
-
-  const meters = metersMock || []
-  const meterById = new Map(meters.map((m) => [m.id, m]))
-  const todayIST = getISTDateKey('2026-12-02T12:00:00.000Z')
-
-  let electricityTodayKwh = 0
-  let waterTodayLitres = 0
-
-  readingsStore.forEach((r) => {
-    if (getISTDateKey(r.timestamp_utc) !== todayIST) return
-    const meter = meterById.get(r.meter_id)
-    if (!meter) return
-    if (meter.meter_type === 'electricity') {
-      electricityTodayKwh += Number(r.value) || 0
-    } else if (meter.meter_type === 'water') {
-      waterTodayLitres += Number(r.value) || 0
-    }
-  })
-
-  const activeAlertsCount = alertsStore.filter((a) => a.status === 'new').length
-  const activeMetersCount = meters.filter((m) => m.active).length
+  const todayStartUtc = new Date(`${getISTDateKey()}T00:00:00+05:30`).toISOString()
+  const nowUtc = new Date().toISOString()
+  const [summary, meters] = await Promise.all([
+    apiRequest(`/api/v1/dashboard/summary?from=${encodeURIComponent(todayStartUtc)}&to=${encodeURIComponent(nowUtc)}`),
+    apiRequest('/api/v1/meters'),
+  ])
 
   return {
-    electricityTodayKwh: Number(electricityTodayKwh.toFixed(1)),
-    waterTodayLitres: Math.round(waterTodayLitres),
-    activeAlertsCount,
-    activeMetersCount,
-    totalMetersCount: meters.length,
-    latestAlerts: alertsStore.slice(0, 3),
+    electricityTodayKwh: summary.electricity_kwh,
+    waterTodayLitres: summary.water_litres,
+    activeAlertsCount: null,
+    activeMetersCount: meters.filter((meter) => meter.active).length,
+    totalMetersCount: summary.meter_count,
+    latestAlerts: [],
   }
 }
 
-export async function getReadingsSeries(meterId = 'all', range = 'daily', meterType = 'electricity') {
-  await delay()
-
-  const meters = metersMock || []
-  const matchingMeters =
-    meterId && meterId !== 'all'
-      ? meters.filter((m) => m.id === meterId)
-      : meters.filter((m) => m.meter_type === meterType)
-
-  const meterIds = new Set(matchingMeters.map((m) => m.id))
-  const relevant = readingsStore
-    .filter((r) => meterIds.has(r.meter_id))
-    .sort((a, b) => Date.parse(a.timestamp_utc) - Date.parse(b.timestamp_utc))
-
-  if (relevant.length === 0) {
-    return { labels: [], values: [], unit: meterType === 'water' ? 'litres' : 'kWh' }
+export async function getReadingsSeries(range = 'daily', meterType = 'electricity') {
+  const from = range === 'daily'
+    ? new Date(Date.now() - 24 * 60 * 60 * 1000)
+    : new Date(`${getISTDateKey()}T00:00:00+05:30`)
+  if (range !== 'daily') {
+    from.setUTCDate(from.getUTCDate() - (range === 'monthly' ? 29 : 6))
   }
-
-  const anchorMs = Date.parse(relevant[relevant.length - 1].timestamp_utc)
-
-  if (range === 'daily') {
-    const cutoff = anchorMs - 24 * 3600 * 1000
-    const buckets = new Map()
-
-    relevant
-      .filter((r) => Date.parse(r.timestamp_utc) > cutoff)
-      .forEach((r) => {
-        const hourKey = r.timestamp_utc.slice(0, 13) + ':00:00.000Z'
-        buckets.set(hourKey, (buckets.get(hourKey) || 0) + (Number(r.value) || 0))
-      })
-
-    const points = Array.from(buckets.entries()).map(([ts, val]) => ({
-      timestamp_utc: ts,
-      value: Number(val.toFixed(2)),
-    }))
-
-    return {
-      points,
-      unit: meterType === 'water' ? 'litres' : 'kWh',
-    }
-  }
-
-  // Weekly or Monthly: aggregate by IST calendar day
-  const daysBack = range === 'monthly' ? 30 : 7
-  const cutoff = anchorMs - daysBack * 24 * 3600 * 1000
-  const dayBuckets = new Map()
-
-  relevant
-    .filter((r) => Date.parse(r.timestamp_utc) >= cutoff)
-    .forEach((r) => {
-      const dayKey = getISTDateKey(r.timestamp_utc)
-      dayBuckets.set(dayKey, (dayBuckets.get(dayKey) || 0) + (Number(r.value) || 0))
-    })
-
-  const points = Array.from(dayBuckets.entries()).map(([dayKey, val]) => ({
-    timestamp_utc: `${dayKey}T06:30:00.000Z`,
-    value: Number(val.toFixed(2)),
-  }))
+  const fromUtc = from.toISOString()
+  const toUtc = new Date().toISOString()
+  const interval = range === 'daily' ? 'hour' : 'day'
+  const params = new URLSearchParams({ meter_type: meterType, interval, from: fromUtc, to: toUtc })
+  const points = await apiRequest(`/api/v1/dashboard/timeseries?${params}`)
 
   return {
-    points,
+    points: points.map((point) => ({ timestamp_utc: point.timestamp, value: point.usage })),
     unit: meterType === 'water' ? 'litres' : 'kWh',
   }
 }

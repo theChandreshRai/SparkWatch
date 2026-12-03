@@ -3,6 +3,7 @@
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import AwareDatetime
@@ -15,6 +16,7 @@ from app.schemas import DashboardSummary, TimeseriesPoint
 from app.security import current_user, resolve_scope
 
 router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
+IST = ZoneInfo("Asia/Kolkata")
 
 
 def scoped_readings(
@@ -81,7 +83,7 @@ def summary(
 def timeseries(
     meter_type: Literal["electricity", "water"],
     building_id: int | None = Query(default=None, gt=0),
-    interval: Literal["day", "week", "month"] = "day",
+    interval: Literal["hour", "day", "week", "month"] = "day",
     from_: AwareDatetime | None = Query(default=None, alias="from"),
     to: AwareDatetime | None = None,
     session: Session = Depends(get_session),
@@ -91,13 +93,18 @@ def timeseries(
     building_id, unit_id = resolve_scope(session, user, building_id)
     buckets: dict[datetime, float] = defaultdict(float)
     for reading, _ in scoped_readings(session, building_id, from_, to, meter_type, unit_id):
-        moment = reading.timestamp_utc.astimezone(timezone.utc)
-        day = moment.replace(hour=0, minute=0, second=0, microsecond=0)
+        timestamp = reading.timestamp_utc
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        moment = timestamp.astimezone(IST)
+        day = moment.replace(minute=0, second=0, microsecond=0)
+        if interval != "hour":
+            day = day.replace(hour=0)
         if interval == "week":
             day -= timedelta(days=day.weekday())
         elif interval == "month":
             day = day.replace(day=1)
-        buckets[day] += reading.value
+        buckets[day.astimezone(timezone.utc)] += reading.value
     return [
         {"timestamp": timestamp, "usage": usage}
         for timestamp, usage in sorted(buckets.items())

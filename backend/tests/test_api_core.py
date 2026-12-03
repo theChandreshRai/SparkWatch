@@ -127,6 +127,35 @@ def test_readings_can_return_newest_first(client: TestClient):
     assert newest_first[0]["id"] == created_ids[1]
 
 
+def test_dashboard_groups_hours_and_days_in_ist(client: TestClient):
+    meter_id = create_meter(client)
+    for timestamp in ("2026-12-02T18:00:00Z", "2026-12-02T19:00:00Z"):
+        response = client.post(
+            "/api/v1/readings",
+            json={
+                "meter_id": meter_id,
+                "timestamp_utc": timestamp,
+                "value": 2.0,
+                "source": "manual",
+            },
+        )
+        assert response.status_code == 201
+
+    hourly = client.get(
+        "/api/v1/dashboard/timeseries",
+        params={"meter_type": "electricity", "interval": "hour"},
+    ).json()
+    daily = client.get(
+        "/api/v1/dashboard/timeseries",
+        params={"meter_type": "electricity", "interval": "day"},
+    ).json()
+    assert [point["usage"] for point in hourly] == [2.0, 2.0]
+    assert hourly[0]["timestamp"].startswith("2026-12-02T17:30:00")
+    assert hourly[1]["timestamp"].startswith("2026-12-02T18:30:00")
+    assert daily[0]["timestamp"].startswith("2026-12-01T18:30:00")
+    assert daily[1]["timestamp"].startswith("2026-12-02T18:30:00")
+
+
 def test_csv_uses_same_ingestion_rules(client: TestClient):
     meter_id = create_meter(client)
     csv_text = (

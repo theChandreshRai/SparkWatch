@@ -75,10 +75,10 @@ The response has `accepted`, `rejected`, and `errors` with line numbers. Each ro
 
 `GET /api/v1/dashboard/summary` accepts optional `building_id`, `from`, and `to`. It returns `electricity_kwh`, `water_litres`, `meter_count`, and `active_alerts`. The alert count is currently a placeholder `0` until the analytics alert integration is built.
 
-`GET /api/v1/dashboard/timeseries` requires `meter_type=electricity` or `meter_type=water`. It also accepts optional `building_id`, `interval=day|week|month`, `from`, and `to`. Each point has `timestamp` and `usage`. Buckets currently use UTC calendar boundaries.
+`GET /api/v1/dashboard/timeseries` requires `meter_type=electricity` or `meter_type=water`. It also accepts optional `building_id`, `interval=hour|day|week|month`, `from`, and `to`. Each point has `timestamp` and `usage`. Buckets use Asia/Kolkata calendar boundaries, then return their timestamps in UTC. The frontend requests hourly buckets for the last 24 hours and daily buckets for its 7- and 30-day views.
 
 ## Current limits
 
-The API does not yet calculate alerts, forecasts, bills, carbon scores, or savings targets. The frontend and simulator are separate team work. A local development database should not be exposed on the internet as a production service.
+The API does not yet calculate alerts, forecasts, bills, carbon scores, or savings targets. A local development database should not be exposed on the internet as a production service.
 
-The current frontend uses mock data and mock login. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. Convert or map those fields before uploading the simulator CSV; the files are not directly interchangeable yet.
+The frontend login, inventory, readings, dashboard totals, and usage chart use the real API. Alerts still use mock data. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. Convert or map those fields before uploading the simulator CSV; the files are not directly interchangeable yet.
