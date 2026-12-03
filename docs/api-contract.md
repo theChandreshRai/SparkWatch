@@ -58,7 +58,7 @@ Create a building with `{"name":"Demo Hostel"}`. Use its returned `id` to create
 
 Valid `source` values: `manual`, `csv`, `simulator`. A reading is stored only for a known active meter within the caller's scope. The response includes its database `id` and UTC timestamp.
 
-`GET /api/v1/readings` accepts `meter_id`, `from`, `to`, and `limit` query parameters. The `from` and `to` values must include timezones. Results are ordered oldest first and limited to 1000 per request.
+`GET /api/v1/readings` accepts `meter_id`, `from`, `to`, `limit`, and `order=asc|desc` query parameters. The `from` and `to` values must include timezones. Results are ordered oldest first by default; use `order=desc` for recent readings. The limit is at most 1000 per request.
 
 ### CSV upload
 

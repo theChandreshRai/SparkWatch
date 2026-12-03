@@ -3,10 +3,11 @@
 import csv
 import io
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import AwareDatetime, ValidationError
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.database import get_session
@@ -21,10 +22,13 @@ MAX_CSV_BYTES = 2_000_000
 
 
 def reading_data(row: Reading) -> dict:
+    timestamp = row.timestamp_utc
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
     return {
         "id": row.id,
         "meter_id": row.meter_id,
-        "timestamp_utc": row.timestamp_utc.astimezone(timezone.utc),
+        "timestamp_utc": timestamp.astimezone(timezone.utc),
         "value": row.value,
         "source": row.source,
     }
@@ -51,6 +55,7 @@ def list_readings(
     from_: AwareDatetime | None = Query(default=None, alias="from"),
     to: AwareDatetime | None = None,
     limit: int = Query(default=1000, ge=1, le=1000),
+    order: Literal["asc", "desc"] = "asc",
     session: Session = Depends(get_session),
     user: User = Depends(current_user),
 ):
@@ -68,7 +73,11 @@ def list_readings(
         statement = statement.where(Reading.timestamp_utc >= from_.astimezone(timezone.utc))
     if to is not None:
         statement = statement.where(Reading.timestamp_utc <= to.astimezone(timezone.utc))
-    rows = session.scalars(statement.order_by(Reading.timestamp_utc, Reading.id).limit(limit)).all()
+    if order == "desc":
+        statement = statement.order_by(desc(Reading.timestamp_utc), desc(Reading.id))
+    else:
+        statement = statement.order_by(Reading.timestamp_utc, Reading.id)
+    rows = session.scalars(statement.limit(limit)).all()
     return [reading_data(row) for row in rows]
 
 

@@ -123,44 +123,34 @@ export async function getReadingsSeries(meterId = 'all', range = 'daily', meterT
 }
 
 export async function getMeters() {
-  await delay()
-  return [...(metersMock || [])]
+  const [meters, units, floors, buildings] = await Promise.all([
+    apiRequest('/api/v1/meters'),
+    apiRequest('/api/v1/units'),
+    apiRequest('/api/v1/floors'),
+    apiRequest('/api/v1/buildings'),
+  ])
+  const unitById = new Map(units.map((unit) => [unit.id, unit]))
+  const floorById = new Map(floors.map((floor) => [floor.id, floor]))
+  const buildingById = new Map(buildings.map((building) => [building.id, building]))
+
+  return meters.map((meter) => {
+    const unit = unitById.get(meter.unit_id)
+    const floor = floorById.get(unit?.floor_id)
+    const building = buildingById.get(floor?.building_id)
+    return {
+      ...meter,
+      unit_name: unit?.name || 'Unit',
+      building_name: building?.name || 'Building',
+    }
+  })
 }
 
-export async function getRecentReadings(limit = 20) {
-  await delay()
-  const meterById = new Map((metersMock || []).map((m) => [m.id, m]))
-  return [...readingsStore]
-    .sort((a, b) => Date.parse(b.timestamp_utc) - Date.parse(a.timestamp_utc))
-    .slice(0, limit)
-    .map((r) => ({
-      ...r,
-      meter: meterById.get(r.meter_id) || null,
-    }))
+export function getRecentReadings(limit = 20) {
+  return apiRequest(`/api/v1/readings?order=desc&limit=${limit}`)
 }
 
-export async function createReading(payload) {
-  await delay()
-
-  if (!payload || !payload.meter_id || payload.value === undefined || payload.value === null) {
-    throw new Error('Meter, reading value, and timestamp are required.')
-  }
-
-  const numericValue = Number(payload.value)
-  if (Number.isNaN(numericValue) || numericValue < 0) {
-    throw new Error('Reading value must be a number greater than or equal to 0.')
-  }
-
-  const created = {
-    id: `r-${Date.now()}`,
-    meter_id: payload.meter_id,
-    timestamp_utc: payload.timestamp_utc || new Date().toISOString(),
-    value: numericValue,
-    source: payload.source || 'manual',
-  }
-
-  readingsStore = [created, ...readingsStore]
-  return created
+export function createReading(payload) {
+  return apiRequest('/api/v1/readings', { method: 'POST', body: payload })
 }
 
 export async function getBuildings() {

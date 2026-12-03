@@ -13,7 +13,7 @@ npm run dev
 
 Then open the local URL printed by Vite (usually `http://localhost:5173`).
 
-Sign in with a backend account after starting PostgreSQL and the FastAPI server. Login and the Buildings page use the backend API. The Readings page, dashboard, and alerts currently display mock data while their API integration is in progress.
+Sign in with a backend account after starting PostgreSQL and the FastAPI server. Login, the Buildings page, and the Readings page use the backend API. The dashboard and alerts currently display mock data while their API integration is in progress.
 
 ## Folder Structure
 

@@ -103,6 +103,30 @@ def test_readings_are_validated_and_summarized(client: TestClient):
     assert points[0]["usage"] == 4.2
 
 
+def test_readings_can_return_newest_first(client: TestClient):
+    meter_id = create_meter(client)
+    created_ids = []
+    for timestamp in ("2026-12-02T06:30:00Z", "2026-12-02T07:30:00Z"):
+        response = client.post(
+            "/api/v1/readings",
+            json={
+                "meter_id": meter_id,
+                "timestamp_utc": timestamp,
+                "value": 1.0,
+                "source": "manual",
+            },
+        )
+        assert response.status_code == 201
+        created_ids.append(response.json()["id"])
+
+    oldest_first = client.get("/api/v1/readings", params={"limit": 1}).json()
+    newest_first = client.get(
+        "/api/v1/readings", params={"order": "desc", "limit": 1}
+    ).json()
+    assert oldest_first[0]["id"] == created_ids[0]
+    assert newest_first[0]["id"] == created_ids[1]
+
+
 def test_csv_uses_same_ingestion_rules(client: TestClient):
     meter_id = create_meter(client)
     csv_text = (
