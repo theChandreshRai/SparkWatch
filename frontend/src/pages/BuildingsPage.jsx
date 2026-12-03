@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Building2, ChevronDown, ChevronRight, Layers, DoorOpen, Zap, Droplets } from 'lucide-react'
-import { getBuildings, getMeters } from '../services/dataSource.js'
+import { getBuildings, getBuildingMeters } from '../services/dataSource.js'
 import { getUnitForMeterType } from '../utils/formatters.js'
 import { EmptyState, ErrorState } from '../components/StateFeedback.jsx'
 
@@ -50,7 +50,7 @@ export default function BuildingsPage() {
     setLoading(true)
     setError('')
     try {
-      const [buildingList, meterList] = await Promise.all([getBuildings(), getMeters()])
+      const [buildingList, meterList] = await Promise.all([getBuildings(), getBuildingMeters()])
       setBuildings(Array.isArray(buildingList) ? buildingList : [])
       setMeters(Array.isArray(meterList) ? meterList : [])
     } catch (err) {

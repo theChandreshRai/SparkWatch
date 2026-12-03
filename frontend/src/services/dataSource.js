@@ -7,11 +7,11 @@
  * changing any UI component.
  */
 
-import buildingsMock from '../mocks/buildings.json'
 import metersMock from '../mocks/meters.json'
 import alertsMock from '../mocks/alerts.json'
 import { initialReadings } from '../mocks/readings.js'
 import { getISTDateKey } from '../utils/formatters.js'
+import { apiRequest } from '../api/client.js'
 
 const MOCK_DELAY_MS = 400
 
@@ -164,8 +164,25 @@ export async function createReading(payload) {
 }
 
 export async function getBuildings() {
-  await delay()
-  return [...(buildingsMock || [])]
+  const [buildings, floors, units] = await Promise.all([
+    apiRequest('/api/v1/buildings'),
+    apiRequest('/api/v1/floors'),
+    apiRequest('/api/v1/units'),
+  ])
+
+  return buildings.map((building) => ({
+    ...building,
+    floors: floors
+      .filter((floor) => floor.building_id === building.id)
+      .map((floor) => ({
+        ...floor,
+        units: units.filter((unit) => unit.floor_id === floor.id),
+      })),
+  }))
+}
+
+export function getBuildingMeters() {
+  return apiRequest('/api/v1/meters')
 }
 
 export async function getAlerts() {
