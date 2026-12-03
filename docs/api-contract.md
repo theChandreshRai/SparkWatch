@@ -81,4 +81,4 @@ The response has `accepted`, `rejected`, and `errors` with line numbers. Each ro
 
 The API does not yet calculate alerts, forecasts, bills, carbon scores, or savings targets. A local development database should not be exposed on the internet as a production service.
 
-The frontend login, inventory, readings, dashboard totals, and usage chart use the real API. Alerts still use mock data. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. Convert or map those fields before uploading the simulator CSV; the files are not directly interchangeable yet.
+The frontend login, inventory, readings, dashboard totals, and usage chart use the real API. Alerts still use mock data. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. `simulator/send_readings.py` maps the labels, sets `source=simulator`, and uploads the converted rows through this API. The original CSV files are not directly interchangeable with the upload format.
