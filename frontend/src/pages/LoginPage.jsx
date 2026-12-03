@@ -4,12 +4,6 @@ import { AlertCircle, Eye, EyeOff, LogIn, Zap, Droplets, Bell } from 'lucide-rea
 import Logo from '../components/Logo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
-const DEMO_ACCOUNTS = [
-  { email: 'admin@demo.com', roleLabel: 'Admin' },
-  { email: 'manager@demo.com', roleLabel: 'Manager' },
-  { email: 'resident@demo.com', roleLabel: 'Resident' },
-]
-
 function ContourPattern() {
   return (
     <svg
@@ -70,12 +64,6 @@ export default function LoginPage() {
   if (user) {
     const target = location.state?.from?.pathname || '/'
     return <Navigate to={target} replace />
-  }
-
-  function handleSelectDemo(demoEmail) {
-    setEmail(demoEmail)
-    setPassword('demo1234')
-    setError('')
   }
 
   async function handleSubmit(e) {
@@ -164,7 +152,7 @@ export default function LoginPage() {
           <div>
             <h2 className="text-xl font-semibold tracking-tight text-ink">Sign in</h2>
             <p className="mt-1 text-sm text-ink-secondary">
-              Use your campus account or pick a demo role below.
+              Sign in with an account created in the SparkWatch API.
             </p>
           </div>
 
@@ -240,27 +228,6 @@ export default function LoginPage() {
               <span>{submitting ? 'Signing in...' : 'Sign in'}</span>
             </button>
           </form>
-
-          {/* Demo Credential Chips */}
-          <div className="mt-6 border-t border-border pt-5">
-            <p className="text-xs font-medium text-ink-secondary">
-              Demo accounts (click to autofill):
-            </p>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {DEMO_ACCOUNTS.map((acct) => (
-                <button
-                  key={acct.email}
-                  type="button"
-                  onClick={() => handleSelectDemo(acct.email)}
-                  disabled={submitting}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-medium text-ink transition-colors duration-150 hover:border-brand hover:bg-brand-tint hover:text-brand-hover dark:hover:text-brand"
-                >
-                  <span>{acct.email}</span>
-                  <span className="text-[11px] text-ink-secondary">({acct.roleLabel})</span>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </main>
     </div>

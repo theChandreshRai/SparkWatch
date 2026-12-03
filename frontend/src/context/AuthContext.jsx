@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { getCurrentUser, login as apiLogin, logout as apiLogout } from '../services/dataSource.js'
+import { apiRequest, getAccessToken, setAccessToken } from '../api/client.js'
 
 const AuthContext = createContext(null)
 
@@ -11,8 +11,11 @@ export function AuthProvider({ children }) {
     let active = true
     async function loadSession() {
       try {
-        const current = await getCurrentUser()
+        if (!getAccessToken()) return
+        const current = await apiRequest('/api/v1/auth/me')
         if (active) setUser(current)
+      } catch (error) {
+        if (error.status === 401) setAccessToken(null)
       } finally {
         if (active) setLoading(false)
       }
@@ -24,13 +27,23 @@ export function AuthProvider({ children }) {
   }, [])
 
   async function login(email, password) {
-    const loggedInUser = await apiLogin(email, password)
-    setUser(loggedInUser)
-    return loggedInUser
+    const result = await apiRequest('/api/v1/auth/login', {
+      method: 'POST',
+      body: { email, password },
+    })
+    setAccessToken(result.access_token)
+    try {
+      const current = await apiRequest('/api/v1/auth/me')
+      setUser(current)
+      return current
+    } catch (error) {
+      setAccessToken(null)
+      throw error
+    }
   }
 
-  async function logout() {
-    await apiLogout()
+  function logout() {
+    setAccessToken(null)
     setUser(null)
   }
 

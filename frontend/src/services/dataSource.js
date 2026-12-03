@@ -7,7 +7,6 @@
  * changing any UI component.
  */
 
-import usersMock from '../mocks/users.json'
 import buildingsMock from '../mocks/buildings.json'
 import metersMock from '../mocks/meters.json'
 import alertsMock from '../mocks/alerts.json'
@@ -16,8 +15,7 @@ import { getISTDateKey } from '../utils/formatters.js'
 
 const MOCK_DELAY_MS = 400
 
-// In-memory state for the mock session and newly entered readings (no token storage)
-let currentUser = null
+// In-memory state for newly entered mock readings.
 let readingsStore = [...initialReadings]
 const alertsStore = [...alertsMock]
 
@@ -173,31 +171,4 @@ export async function getBuildings() {
 export async function getAlerts() {
   await delay()
   return [...alertsStore].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-}
-
-export async function login(email, password) {
-  await delay()
-
-  const normalized = (email || '').trim().toLowerCase()
-  if (!normalized || !password) {
-    throw new Error('Please enter both email and password.')
-  }
-
-  const matched = usersMock.find((u) => u.email.toLowerCase() === normalized)
-  if (!matched || password.length < 4) {
-    throw new Error('Invalid email or password. Try one of the demo accounts.')
-  }
-
-  currentUser = { ...matched }
-  return currentUser
-}
-
-export async function logout() {
-  await delay(200)
-  currentUser = null
-  return true
-}
-
-export async function getCurrentUser() {
-  return currentUser ? { ...currentUser } : null
 }
