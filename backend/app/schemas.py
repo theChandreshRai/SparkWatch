@@ -86,6 +86,11 @@ class MeterPublic(BaseModel):
     meter_type: Literal["electricity", "water"]
     label: str
     active: bool
+    assigned_user_id: int | None
+
+
+class MeterAssignment(BaseModel):
+    user_id: int | None = Field(default=None, gt=0)
 
 
 class ReadingCreate(BaseModel):

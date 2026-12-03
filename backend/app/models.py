@@ -43,6 +43,7 @@ class Meter(Base):
     meter_type: Mapped[str] = mapped_column(String(20))
     label: Mapped[str] = mapped_column(String(100))
     active: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    assigned_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
 
 class Reading(Base):

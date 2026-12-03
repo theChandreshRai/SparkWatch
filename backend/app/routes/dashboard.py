@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import AwareDatetime
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_session
@@ -26,6 +26,7 @@ def scoped_readings(
     to: datetime | None,
     meter_type: str | None = None,
     unit_id: int | None = None,
+    resident_id: int | None = None,
 ) -> list[tuple[Reading, str]]:
     statement = (
         select(Reading, Meter.meter_type)
@@ -37,6 +38,10 @@ def scoped_readings(
         statement = statement.where(Floor.building_id == building_id)
     if unit_id is not None:
         statement = statement.where(Unit.id == unit_id)
+    if resident_id is not None:
+        statement = statement.where(
+            or_(Meter.assigned_user_id.is_(None), Meter.assigned_user_id == resident_id)
+        )
     if meter_type is not None:
         statement = statement.where(Meter.meter_type == meter_type)
     if from_ is not None:
@@ -62,7 +67,10 @@ def summary(
     check_dates(from_, to)
     building_id, unit_id = resolve_scope(session, user, building_id)
     totals = {"electricity": 0.0, "water": 0.0}
-    for reading, meter_type in scoped_readings(session, building_id, from_, to, unit_id=unit_id):
+    resident_id = user.id if user.role == "resident" else None
+    for reading, meter_type in scoped_readings(
+        session, building_id, from_, to, unit_id=unit_id, resident_id=resident_id
+    ):
         totals[meter_type] += reading.value
 
     count_query = select(func.count(Meter.id)).join(Unit).join(Floor)
@@ -70,6 +78,10 @@ def summary(
         count_query = count_query.where(Floor.building_id == building_id)
     if unit_id is not None:
         count_query = count_query.where(Unit.id == unit_id)
+    if resident_id is not None:
+        count_query = count_query.where(
+            or_(Meter.assigned_user_id.is_(None), Meter.assigned_user_id == resident_id)
+        )
     meter_count = session.scalar(count_query) or 0
     return {
         "electricity_kwh": totals["electricity"],
@@ -92,7 +104,10 @@ def timeseries(
     check_dates(from_, to)
     building_id, unit_id = resolve_scope(session, user, building_id)
     buckets: dict[datetime, float] = defaultdict(float)
-    for reading, _ in scoped_readings(session, building_id, from_, to, meter_type, unit_id):
+    resident_id = user.id if user.role == "resident" else None
+    for reading, _ in scoped_readings(
+        session, building_id, from_, to, meter_type, unit_id, resident_id
+    ):
         timestamp = reading.timestamp_utc
         if timestamp.tzinfo is None:
             timestamp = timestamp.replace(tzinfo=timezone.utc)

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { UserPlus, Users } from 'lucide-react'
-import { createUser, getBuildings, getUsers } from '../services/dataSource.js'
+import { assignMeter, createUser, getBuildings, getMeters, getUsers } from '../services/dataSource.js'
 import { EmptyState, ErrorState } from '../components/StateFeedback.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
@@ -10,12 +10,18 @@ export default function UsersPage() {
   const { user: actor } = useAuth()
   const [users, setUsers] = useState([])
   const [buildings, setBuildings] = useState([])
+  const [meters, setMeters] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [formError, setFormError] = useState('')
   const [success, setSuccess] = useState('')
+  const [residentId, setResidentId] = useState('')
+  const [meterId, setMeterId] = useState('')
+  const [assigning, setAssigning] = useState(false)
+  const [assignmentError, setAssignmentError] = useState('')
+  const [assignmentSuccess, setAssignmentSuccess] = useState('')
 
   const units = useMemo(() => buildings.flatMap((building) =>
     building.floors.flatMap((floor) => floor.units.map((unit) => ({
@@ -24,14 +30,20 @@ export default function UsersPage() {
       floorLabel: floor.label,
     }))),
   ), [buildings])
+  const residents = users.filter((user) => user.role === 'resident')
+  const selectedResident = residents.find((user) => String(user.id) === residentId)
+  const eligibleMeters = meters.filter((meter) => meter.unit_id === selectedResident?.unit_id)
+  const selectedMeter = eligibleMeters.find((meter) => String(meter.id) === meterId)
+  const assignedResident = residents.find((user) => user.id === selectedMeter?.assigned_user_id)
 
   async function loadData() {
     setLoading(true)
     setError('')
     try {
-      const [userList, buildingList] = await Promise.all([getUsers(), getBuildings()])
+      const [userList, buildingList, meterList] = await Promise.all([getUsers(), getBuildings(), getMeters()])
       setUsers(userList)
       setBuildings(buildingList)
+      setMeters(meterList)
     } catch (err) {
       setError(err?.message || 'Unable to load users and buildings.')
     } finally {
@@ -76,12 +88,35 @@ export default function UsersPage() {
     try {
       const created = await createUser(payload)
       setUsers((current) => [...current, created])
+      if (created.role === 'resident') {
+        setResidentId(String(created.id))
+        setMeterId('')
+      }
       setForm(emptyForm)
       setSuccess(`${created.name} was created as a ${created.role}.`)
     } catch (err) {
       setFormError(err?.message || 'Unable to create account.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function updateAssignment(userId) {
+    setAssignmentError('')
+    setAssignmentSuccess('')
+    if (!selectedMeter) {
+      setAssignmentError('Choose a meter in the resident’s unit.')
+      return
+    }
+    setAssigning(true)
+    try {
+      const updated = await assignMeter(selectedMeter.id, userId)
+      setMeters((current) => current.map((meter) => meter.id === updated.id ? { ...meter, ...updated } : meter))
+      setAssignmentSuccess(userId === null ? 'Meter assignment removed.' : `Meter assigned to ${selectedResident.name}.`)
+    } catch (err) {
+      setAssignmentError(err?.message || 'Unable to update meter assignment.')
+    } finally {
+      setAssigning(false)
     }
   }
 
@@ -149,6 +184,44 @@ export default function UsersPage() {
             </button>
           </div>
         </form>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6">
+        <h2 className="text-base font-semibold text-ink">Assign meter to resident</h2>
+        <p className="mt-1 text-xs text-ink-secondary">
+          Select a new or existing resident, then a meter in the same unit. Unassigned meters remain shared within their unit.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="text-xs font-medium text-ink">
+            Resident
+            <select className={inputClass} value={residentId} onChange={(e) => { setResidentId(e.target.value); setMeterId(''); setAssignmentError(''); setAssignmentSuccess('') }} disabled={assigning}>
+              <option value="">Choose a resident</option>
+              {residents.map((resident) => <option key={resident.id} value={resident.id}>{resident.name} ({resident.email})</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-medium text-ink">
+            Meter in the resident’s unit
+            <select className={inputClass} value={meterId} onChange={(e) => { setMeterId(e.target.value); setAssignmentError(''); setAssignmentSuccess('') }} disabled={!residentId || assigning}>
+              <option value="">Choose a meter</option>
+              {eligibleMeters.map((meter) => <option key={meter.id} value={meter.id}>{meter.label} ({meter.meter_type})</option>)}
+            </select>
+          </label>
+        </div>
+        {selectedMeter ? (
+          <p className="mt-3 text-xs text-ink-secondary">
+            Current access: {assignedResident ? `assigned to ${assignedResident.name}` : 'shared with residents of this unit'}.
+          </p>
+        ) : null}
+        {assignmentError ? <p className="mt-3 text-sm text-danger" role="alert">{assignmentError}</p> : null}
+        {assignmentSuccess ? <p className="mt-3 text-sm text-success" role="status">{assignmentSuccess}</p> : null}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" disabled={!selectedMeter || assigning} onClick={() => updateAssignment(Number(residentId))} className="rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-60">
+            {assigning ? 'Saving...' : 'Assign meter'}
+          </button>
+          <button type="button" disabled={!selectedMeter?.assigned_user_id || assigning} onClick={() => updateAssignment(null)} className="rounded-xl border border-border bg-bg px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface disabled:opacity-60">
+            Remove assignment
+          </button>
+        </div>
       </section>
 
       <section className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6">

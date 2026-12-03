@@ -58,6 +58,8 @@ The frontend login, Buildings page, Readings page, dashboard totals, and usage c
 
 An admin can open **Users** in the website sidebar to create other admins, building managers, and residents. A manager can open the same page to create residents in their assigned building and see only those residents. Managers must be assigned a building; residents must be assigned a unit. The backend enforces these permissions on the account API endpoints.
 
+Admins and managers can also assign a meter to a new or existing resident from **Users**. Run `alembic upgrade head` after updating the project so PostgreSQL has the new meter assignment column. Assigned meters and readings are visible to that resident; an unassigned meter remains shared within its unit. Managers can only assign meters in their building.
+
 ## Import simulated readings
 
 P4's CSV readings can be imported through the API after starting PostgreSQL and the backend. Follow the commands and CSV mapping in [simulator/README.md](simulator/README.md). They are fake demo readings; alerts are not generated from them yet.

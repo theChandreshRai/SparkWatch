@@ -7,7 +7,7 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 - Every `/api/v1` route except login needs `Authorization: Bearer <access_token>`.
 - Login returns a 30-minute JWT. Send email and password as JSON. The server checks the signed token on every protected request.
 - `401` means missing or invalid login, `403` means the role or assigned scope lacks access, `404` means a requested item does not exist, `409` means a duplicate conflicts with a database constraint, and `422` means invalid input.
-- A resident sees only their assigned unit and its meters/readings. A manager sees one assigned building. An admin sees all buildings. Only admins can create buildings, floors, units, and meters. Admins can create any account; managers can create resident accounts only in their assigned building. Residents and managers may enter readings within their scope; CSV upload is for managers and admins.
+- A resident sees only their assigned unit. An unassigned meter is shared with residents of its unit; a meter assigned to one resident and its readings are visible only to that resident. A manager sees one assigned building. An admin sees all buildings. Only admins can create buildings, floors, units, and meters. Admins can create any account; managers can create resident accounts only in their assigned building. Managers and admins may assign meters within their scope to residents in the same unit. Residents and managers may enter readings within their scope; CSV upload is for managers and admins.
 - Readings are **usage during an interval**, never cumulative counter values. Electricity uses kWh; water uses litres. Timestamps must include a timezone, and responses are normalized to UTC. Duplicate `meter_id` + timestamp pairs are rejected.
 - All data currently comes from manually entered or simulated readings. Do not present it as real campus measurements.
 
@@ -25,6 +25,7 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 | GET / POST | `/api/v1/floors` | List or create floors |
 | GET / POST | `/api/v1/units` | List or create units |
 | GET / POST | `/api/v1/meters` | List or create meters |
+| PATCH | `/api/v1/meters/{meter_id}/assignment` | Admin or manager assigns/unassigns a resident |
 | GET / POST | `/api/v1/readings` | Filter history or enter one reading |
 | POST | `/api/v1/readings/upload` | Import a CSV file |
 | GET | `/api/v1/dashboard/summary` | Electricity, water, meter, alert totals |
@@ -43,6 +44,8 @@ Response: `{"access_token":"...","token_type":"bearer"}`. Do not put a token in 
 ### Example: hierarchy
 
 Create a building with `{"name":"Demo Hostel"}`. Use its returned `id` to create a floor with `{"building_id":1,"label":"Ground"}`. Use that floor's ID to create a unit with `{"floor_id":1,"name":"Room 101","wing":"A"}`. Use the unit's ID to create a meter with `{"unit_id":1,"meter_type":"electricity","label":"Room 101 electricity"}`. IDs shown here are examples; use the IDs returned by your own database.
+
+To assign a meter to a resident in the same unit, send `{"user_id": 2}` to `PATCH /api/v1/meters/1/assignment`. Send `{"user_id": null}` to remove the assignment. A meter can be assigned to one resident at a time; a resident can have multiple meters. Managers can only change meters in their assigned building. Existing unassigned meters continue to be shared with residents of their unit.
 
 ### Example: reading
 

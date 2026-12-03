@@ -7,7 +7,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import AwareDatetime, ValidationError
-from sqlalchemy import desc, select
+from sqlalchemy import desc, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_session
@@ -67,6 +67,10 @@ def list_readings(
         statement = statement.where(Floor.building_id == building_id)
     if unit_id is not None:
         statement = statement.where(Unit.id == unit_id)
+    if user.role == "resident":
+        statement = statement.where(
+            or_(Meter.assigned_user_id.is_(None), Meter.assigned_user_id == user.id)
+        )
     if meter_id is not None:
         statement = statement.where(Reading.meter_id == meter_id)
     if from_ is not None:

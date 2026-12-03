@@ -117,6 +117,12 @@ export function createUser(payload) {
   return apiRequest('/api/v1/users', { method: 'POST', body: payload })
 }
 
+export function assignMeter(meterId, userId) {
+  return apiRequest(`/api/v1/meters/${meterId}/assignment`, {
+    method: 'PATCH', body: { user_id: userId },
+  })
+}
+
 export async function getAlerts() {
   await delay()
   return [...alertsStore].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
