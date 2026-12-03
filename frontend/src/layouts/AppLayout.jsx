@@ -9,7 +9,7 @@ const ROUTE_TITLES = {
   '/readings': 'Readings',
   '/buildings': 'Buildings',
   '/alerts': 'Alerts',
-  '/admin/users': 'Manage Users',
+  '/users': 'Manage Users',
 }
 
 export default function AppLayout() {

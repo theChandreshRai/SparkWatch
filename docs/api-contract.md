@@ -7,7 +7,7 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 - Every `/api/v1` route except login needs `Authorization: Bearer <access_token>`.
 - Login returns a 30-minute JWT. Send email and password as JSON. The server checks the signed token on every protected request.
 - `401` means missing or invalid login, `403` means the role or assigned scope lacks access, `404` means a requested item does not exist, `409` means a duplicate conflicts with a database constraint, and `422` means invalid input.
-- A resident sees only their assigned unit and its meters/readings. A manager sees one assigned building. An admin sees all buildings. Only admins can create buildings, floors, units, meters, and users. Residents and managers may enter readings within their scope; CSV upload is for managers and admins.
+- A resident sees only their assigned unit and its meters/readings. A manager sees one assigned building. An admin sees all buildings. Only admins can create buildings, floors, units, and meters. Admins can create any account; managers can create resident accounts only in their assigned building. Residents and managers may enter readings within their scope; CSV upload is for managers and admins.
 - Readings are **usage during an interval**, never cumulative counter values. Electricity uses kWh; water uses litres. Timestamps must include a timezone, and responses are normalized to UTC. Duplicate `meter_id` + timestamp pairs are rejected.
 - All data currently comes from manually entered or simulated readings. Do not present it as real campus measurements.
 
@@ -18,8 +18,8 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 | GET | `/health` | Public process check |
 | POST | `/api/v1/auth/login` | Get a bearer token |
 | GET | `/api/v1/auth/me` | Current account and role |
-| GET | `/api/v1/users` | Admin lists accounts without password hashes |
-| POST | `/api/v1/users` | Admin creates a user |
+| GET | `/api/v1/users` | Admin lists all accounts; manager lists residents in their building |
+| POST | `/api/v1/users` | Admin creates any role; manager creates residents in their building |
 | GET / POST | `/api/v1/buildings` | List or create buildings |
 | GET | `/api/v1/buildings/{building_id}` | Get one building |
 | GET / POST | `/api/v1/floors` | List or create floors |

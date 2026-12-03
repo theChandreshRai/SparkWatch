@@ -6,7 +6,7 @@ import ReadingsPage from './pages/ReadingsPage.jsx'
 import BuildingsPage from './pages/BuildingsPage.jsx'
 import AlertsPage from './pages/AlertsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
-import AdminRoute from './components/AdminRoute.jsx'
+import StaffRoute from './components/StaffRoute.jsx'
 import UsersPage from './pages/UsersPage.jsx'
 
 export default function App() {
@@ -19,8 +19,8 @@ export default function App() {
           <Route path="/readings" element={<ReadingsPage />} />
           <Route path="/buildings" element={<BuildingsPage />} />
           <Route path="/alerts" element={<AlertsPage />} />
-          <Route element={<AdminRoute />}>
-            <Route path="/admin/users" element={<UsersPage />} />
+          <Route element={<StaffRoute />}>
+            <Route path="/users" element={<UsersPage />} />
           </Route>
         </Route>
       </Route>

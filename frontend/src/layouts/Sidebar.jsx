@@ -8,7 +8,7 @@ const NAV_ITEMS = [
   { to: '/readings', label: 'Readings', icon: Gauge },
   { to: '/buildings', label: 'Buildings', icon: Building2 },
   { to: '/alerts', label: 'Alerts', icon: Bell },
-  { to: '/admin/users', label: 'Users', icon: Users, adminOnly: true },
+  { to: '/users', label: 'Users', icon: Users, staffOnly: true },
 ]
 
 function SidebarContent({ onNavigate, onClose, showClose = false, user }) {
@@ -30,7 +30,7 @@ function SidebarContent({ onNavigate, onClose, showClose = false, user }) {
         </div>
 
         <nav aria-label="Primary navigation" className="space-y-1">
-          {NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === 'admin').map(({ to, label, icon: Icon, end }) => (
+          {NAV_ITEMS.filter((item) => !item.staffOnly || ['admin', 'manager'].includes(user?.role)).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}

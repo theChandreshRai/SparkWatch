@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
-export default function AdminRoute() {
+export default function StaffRoute() {
   const { user } = useAuth()
-  return user?.role === 'admin' ? <Outlet /> : <Navigate to="/" replace />
+  return ['admin', 'manager'].includes(user?.role) ? <Outlet /> : <Navigate to="/" replace />
 }

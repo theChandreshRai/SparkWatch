@@ -56,7 +56,7 @@ Open the local URL printed by Vite, usually `http://localhost:5173`. PowerShell 
 
 The frontend login, Buildings page, Readings page, dashboard totals, and usage chart now use the real backend. Start PostgreSQL and the API before signing in with an account created in the backend (for example, the seeded admin). The token is kept in browser session storage and checked again on refresh; logging out removes it. Alerts are not yet connected to the backend. Refresh the dashboard after saving a reading to see updated totals and chart data. The frontend client's default API address is `http://127.0.0.1:8000`; copy `frontend/.env.example` to `frontend/.env` if you need a different backend URL. Restart Vite after changing that file.
 
-An admin can open **Users** in the website sidebar to create other admins, building managers, and residents. Managers must be assigned a building; residents must be assigned a unit. Only admins can use the underlying user creation and account list API endpoints.
+An admin can open **Users** in the website sidebar to create other admins, building managers, and residents. A manager can open the same page to create residents in their assigned building and see only those residents. Managers must be assigned a building; residents must be assigned a unit. The backend enforces these permissions on the account API endpoints.
 
 ## Import simulated readings
 

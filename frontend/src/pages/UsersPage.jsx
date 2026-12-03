@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { UserPlus, Users } from 'lucide-react'
 import { createUser, getBuildings, getUsers } from '../services/dataSource.js'
 import { EmptyState, ErrorState } from '../components/StateFeedback.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 
 const emptyForm = { name: '', email: '', password: '', role: 'resident', buildingId: '', unitId: '' }
 
 export default function UsersPage() {
+  const { user: actor } = useAuth()
   const [users, setUsers] = useState([])
   const [buildings, setBuildings] = useState([])
   const [form, setForm] = useState(emptyForm)
@@ -96,7 +98,9 @@ export default function UsersPage() {
           <h2 className="text-base font-semibold text-ink">Create account</h2>
         </div>
         <p className="mt-1 text-sm text-ink-secondary">
-          Only an admin can create accounts. Managers are assigned one building; residents are assigned one unit.
+          {actor?.role === 'admin'
+            ? 'Create admins, managers, or residents. Managers belong to a building; residents belong to a unit.'
+            : 'Create residents in your assigned building. Each resident belongs to one unit.'}
         </p>
         <form onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="text-xs font-medium text-ink">
@@ -115,8 +119,8 @@ export default function UsersPage() {
             Role
             <select className={inputClass} value={form.role} onChange={(e) => setForm((current) => ({ ...current, role: e.target.value, buildingId: '', unitId: '' }))} disabled={saving}>
               <option value="resident">Resident</option>
-              <option value="manager">Manager</option>
-              <option value="admin">Admin</option>
+              {actor?.role === 'admin' ? <option value="manager">Manager</option> : null}
+              {actor?.role === 'admin' ? <option value="admin">Admin</option> : null}
             </select>
           </label>
           {form.role === 'manager' ? (
@@ -149,7 +153,9 @@ export default function UsersPage() {
 
       <section className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6">
         <h2 className="text-base font-semibold text-ink">Accounts</h2>
-        <p className="mt-1 text-xs text-ink-secondary">Passwords are never shown here.</p>
+        <p className="mt-1 text-xs text-ink-secondary">
+          {actor?.role === 'admin' ? 'All accounts are listed.' : 'Residents in your building are listed.'} Passwords are never shown here.
+        </p>
         {users.length === 0 ? (
           <EmptyState icon={Users} title="No accounts yet" message="Create the first account above." />
         ) : (
