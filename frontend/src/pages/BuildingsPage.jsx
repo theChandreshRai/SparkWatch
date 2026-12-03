@@ -3,6 +3,8 @@ import { Building2, ChevronDown, ChevronRight, Layers, DoorOpen, Zap, Droplets }
 import { getBuildings, getBuildingMeters } from '../services/dataSource.js'
 import { getUnitForMeterType } from '../utils/formatters.js'
 import { EmptyState, ErrorState } from '../components/StateFeedback.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
+import InventoryForms from '../components/InventoryForms.jsx'
 
 function MeterChip({ meter }) {
   const isWater = meter?.meter_type === 'water'
@@ -40,14 +42,15 @@ function MeterChip({ meter }) {
 }
 
 export default function BuildingsPage() {
+  const { user } = useAuth()
   const [buildings, setBuildings] = useState([])
   const [meters, setMeters] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [collapsed, setCollapsed] = useState({})
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
+  const loadData = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true)
     setError('')
     try {
       const [buildingList, meterList] = await Promise.all([getBuildings(), getBuildingMeters()])
@@ -108,16 +111,20 @@ export default function BuildingsPage() {
 
   if (buildings.length === 0) {
     return (
-      <EmptyState
-        icon={Building2}
-        title="No buildings configured"
-        message="Campus buildings, floors, and meters will appear here once added."
-      />
+      <div className="space-y-4">
+        {user?.role === 'admin' ? <InventoryForms buildings={buildings} onCreated={() => loadData(false)} /> : null}
+        <EmptyState
+          icon={Building2}
+          title="No buildings configured"
+          message="Campus buildings, floors, and meters will appear here once added."
+        />
+      </div>
     )
   }
 
   return (
     <div className="space-y-4">
+      {user?.role === 'admin' ? <InventoryForms buildings={buildings} onCreated={() => loadData(false)} /> : null}
       <div className="rounded-2xl border border-border bg-surface px-5 py-4 shadow-card">
         <h2 className="text-base font-semibold text-ink">Campus Hierarchy</h2>
         <p className="mt-0.5 text-xs text-ink-secondary">
