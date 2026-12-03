@@ -28,6 +28,7 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 | PATCH | `/api/v1/meters/{meter_id}/assignment` | Admin or manager assigns/unassigns a resident |
 | GET / POST | `/api/v1/readings` | Filter history or enter one reading |
 | POST | `/api/v1/readings/upload` | Import a CSV file |
+| GET | `/api/v1/alerts` | List detected alerts within the caller's scope |
 | GET | `/api/v1/dashboard/summary` | Electricity, water, meter, alert totals |
 | GET | `/api/v1/dashboard/timeseries` | UTC day, week, or month chart points |
 
@@ -75,14 +76,20 @@ meter_id,timestamp_utc,value,source
 
 The response has `accepted`, `rejected`, and `errors` with line numbers. Each row uses the same ingestion function as manual entry. The maximum file size is 2 MB. Valid rows are saved even if other rows in the file are rejected.
 
+### Alerts
+
+Each new manual, CSV, or simulator reading runs the anomaly rules. A detected anomaly and its reading are stored together; duplicate readings do not create duplicate alerts. `GET /api/v1/alerts` returns newest alerts first and accepts `status=new|acknowledged|resolved` and `limit` (1–100). Its scope matches the caller's buildings, unit, and assigned meters. New alerts have `status=new`; changing that status is not available yet.
+
+For the demo, electricity above **12 kWh per interval** triggers `threshold_exceeded`, which includes the simulator's 15 kWh spike. This is a demonstration setting, not a calibrated campus threshold. P2's rolling Z-score, nighttime usage, and persistent water-flow rules also run with their current defaults. The simulator's 8-litre leak scenario is below the current persistent-flow threshold of 20 litres, so it does not trigger that rule as written. Alerts are generated for newly accepted readings; existing readings are not backfilled.
+
 ### Dashboard
 
-`GET /api/v1/dashboard/summary` accepts optional `building_id`, `from`, and `to`. It returns `electricity_kwh`, `water_litres`, `meter_count`, and `active_alerts`. The alert count is currently a placeholder `0` until the analytics alert integration is built.
+`GET /api/v1/dashboard/summary` accepts optional `building_id`, `from`, and `to`. It returns `electricity_kwh`, `water_litres`, `meter_count`, and `active_alerts`. The alert count includes all visible alerts with `status=new`; it is not limited by the reading date filters.
 
 `GET /api/v1/dashboard/timeseries` requires `meter_type=electricity` or `meter_type=water`. It also accepts optional `building_id`, `interval=hour|day|week|month`, `from`, and `to`. Each point has `timestamp` and `usage`. Buckets use Asia/Kolkata calendar boundaries, then return their timestamps in UTC. The frontend requests hourly buckets for the last 24 hours and daily buckets for its 7- and 30-day views.
 
 ## Current limits
 
-The API does not yet calculate alerts, forecasts, bills, carbon scores, or savings targets. A local development database should not be exposed on the internet as a production service.
+The API does not yet calculate forecasts, bills, carbon scores, or savings targets. A local development database should not be exposed on the internet as a production service.
 
-The frontend login, inventory, readings, dashboard totals, and usage chart use the real API. Alerts still use mock data. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. `simulator/send_readings.py` maps the labels, sets `source=simulator`, and uploads the converted rows through this API. The original CSV files are not directly interchangeable with the upload format.
+The frontend login, inventory, readings, dashboard totals, and usage chart use the real API. The Alerts page still uses mock data until its frontend integration. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. `simulator/send_readings.py` maps the labels, sets `source=simulator`, and uploads the converted rows through this API. The original CSV files are not directly interchangeable with the upload format.

@@ -11,7 +11,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_session
-from app.models import Floor, Meter, Reading, Unit, User
+from app.models import Alert, Floor, Meter, Reading, Unit, User
 from app.schemas import DashboardSummary, TimeseriesPoint
 from app.security import current_user, resolve_scope
 
@@ -83,11 +83,27 @@ def summary(
             or_(Meter.assigned_user_id.is_(None), Meter.assigned_user_id == resident_id)
         )
     meter_count = session.scalar(count_query) or 0
+    alert_query = (
+        select(func.count(Alert.id))
+        .join(Meter, Alert.meter_id == Meter.id)
+        .join(Unit, Meter.unit_id == Unit.id)
+        .join(Floor, Unit.floor_id == Floor.id)
+        .where(Alert.status == "new")
+    )
+    if building_id is not None:
+        alert_query = alert_query.where(Floor.building_id == building_id)
+    if unit_id is not None:
+        alert_query = alert_query.where(Unit.id == unit_id)
+    if resident_id is not None:
+        alert_query = alert_query.where(
+            or_(Meter.assigned_user_id.is_(None), Meter.assigned_user_id == resident_id)
+        )
+    active_alerts = session.scalar(alert_query) or 0
     return {
         "electricity_kwh": totals["electricity"],
         "water_litres": totals["water"],
         "meter_count": meter_count,
-        "active_alerts": 0,
+        "active_alerts": active_alerts,
     }
 
 

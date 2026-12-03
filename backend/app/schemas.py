@@ -114,6 +114,19 @@ class UploadResult(BaseModel):
     errors: list[dict[str, int | str]]
 
 
+class AlertPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    meter_id: int
+    reading_id: int | None
+    rule: str
+    severity: str
+    message: str
+    created_at: datetime
+    status: Literal["new", "acknowledged", "resolved"]
+
+
 class DashboardSummary(BaseModel):
     electricity_kwh: float
     water_litres: float

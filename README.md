@@ -62,4 +62,4 @@ Admins and managers can also assign a meter to a new or existing resident from *
 
 ## Import simulated readings
 
-P4's CSV readings can be imported through the API after starting PostgreSQL and the backend. Follow the commands and CSV mapping in [simulator/README.md](simulator/README.md). They are fake demo readings; alerts are not generated from them yet.
+P4's CSV readings can be imported through the API after starting PostgreSQL and the backend. Follow the commands and CSV mapping in [simulator/README.md](simulator/README.md). They are fake demo readings. Newly accepted readings run the anomaly rules and store alerts; an existing reading is not checked again. Run `alembic upgrade head` before starting the updated backend so the alerts table exists. You can inspect stored results at `GET /api/v1/alerts` in `/docs`; the website Alerts page is the next integration step.
