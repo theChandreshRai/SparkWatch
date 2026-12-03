@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Gauge, Building2, Bell, X } from 'lucide-react'
+import { LayoutDashboard, Gauge, Building2, Bell, Users, X } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
 
 const NAV_ITEMS = [
@@ -8,9 +8,10 @@ const NAV_ITEMS = [
   { to: '/readings', label: 'Readings', icon: Gauge },
   { to: '/buildings', label: 'Buildings', icon: Building2 },
   { to: '/alerts', label: 'Alerts', icon: Bell },
+  { to: '/admin/users', label: 'Users', icon: Users, adminOnly: true },
 ]
 
-function SidebarContent({ onNavigate, onClose, showClose = false }) {
+function SidebarContent({ onNavigate, onClose, showClose = false, user }) {
   return (
     <div className="flex h-full flex-col justify-between px-4 py-5">
       <div>
@@ -29,7 +30,7 @@ function SidebarContent({ onNavigate, onClose, showClose = false }) {
         </div>
 
         <nav aria-label="Primary navigation" className="space-y-1">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+          {NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === 'admin').map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -60,7 +61,7 @@ function SidebarContent({ onNavigate, onClose, showClose = false }) {
   )
 }
 
-export default function Sidebar({ mobileOpen, onClose }) {
+export default function Sidebar({ mobileOpen, onClose, user }) {
   useEffect(() => {
     if (!mobileOpen) return undefined
     function handleKeyDown(e) {
@@ -75,7 +76,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
       {/* Desktop fixed sidebar */}
       <aside className="hidden w-64 shrink-0 border-r border-border bg-surface lg:block">
         <div className="sticky top-0 h-screen">
-          <SidebarContent />
+          <SidebarContent user={user} />
         </div>
       </aside>
 
@@ -93,7 +94,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
             aria-hidden="true"
           />
           <aside className="relative z-50 flex w-72 max-w-[80vw] flex-col border-r border-border bg-surface shadow-xl">
-            <SidebarContent onNavigate={onClose} onClose={onClose} showClose />
+            <SidebarContent onNavigate={onClose} onClose={onClose} showClose user={user} />
           </aside>
         </div>
       ) : null}

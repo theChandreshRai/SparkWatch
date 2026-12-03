@@ -13,6 +13,14 @@ from app.security import create_token, current_user, hash_password, require_admi
 router = APIRouter(prefix="/api/v1", tags=["auth"])
 
 
+@router.get("/users", response_model=list[UserPublic])
+def list_users(
+    session: Session = Depends(get_session),
+    _: User = Depends(require_admin),
+):
+    return session.scalars(select(User).order_by(User.id)).all()
+
+
 @router.post("/auth/login", response_model=TokenPublic)
 def login(data: LoginRequest, session: Session = Depends(get_session)):
     user = session.scalar(select(User).where(User.email == data.email.strip().lower()))

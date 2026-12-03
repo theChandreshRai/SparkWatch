@@ -193,6 +193,10 @@ def test_login_and_role_scopes(client: TestClient):
         },
     )
     assert resident.status_code == 201
+    users = client.get("/api/v1/users")
+    assert users.status_code == 200
+    assert {user["role"] for user in users.json()} == {"admin", "resident"}
+    assert all("password_hash" not in user for user in users.json())
     manager = client.post(
         "/api/v1/users",
         json={
@@ -215,6 +219,7 @@ def test_login_and_role_scopes(client: TestClient):
     ).json()["access_token"]
     resident_headers = {"Authorization": f"Bearer {resident_token}"}
     assert client.get("/api/v1/auth/me", headers=resident_headers).json()["role"] == "resident"
+    assert client.get("/api/v1/users", headers=resident_headers).status_code == 403
     assert len(client.get("/api/v1/buildings", headers=resident_headers).json()) == 1
     assert len(client.get("/api/v1/meters", headers=resident_headers).json()) == 1
     assert client.post(
@@ -241,6 +246,7 @@ def test_login_and_role_scopes(client: TestClient):
         json={"email": "manager@example.test", "password": "manager-password"},
     ).json()["access_token"]
     manager_headers = {"Authorization": f"Bearer {manager_token}"}
+    assert client.get("/api/v1/users", headers=manager_headers).status_code == 403
     assert len(client.get("/api/v1/meters", headers=manager_headers).json()) == 1
     assert client.get(
         "/api/v1/dashboard/summary",

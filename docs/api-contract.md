@@ -18,6 +18,7 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 | GET | `/health` | Public process check |
 | POST | `/api/v1/auth/login` | Get a bearer token |
 | GET | `/api/v1/auth/me` | Current account and role |
+| GET | `/api/v1/users` | Admin lists accounts without password hashes |
 | POST | `/api/v1/users` | Admin creates a user |
 | GET / POST | `/api/v1/buildings` | List or create buildings |
 | GET | `/api/v1/buildings/{building_id}` | Get one building |

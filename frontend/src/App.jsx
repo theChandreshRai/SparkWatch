@@ -6,6 +6,8 @@ import ReadingsPage from './pages/ReadingsPage.jsx'
 import BuildingsPage from './pages/BuildingsPage.jsx'
 import AlertsPage from './pages/AlertsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import AdminRoute from './components/AdminRoute.jsx'
+import UsersPage from './pages/UsersPage.jsx'
 
 export default function App() {
   return (
@@ -17,6 +19,9 @@ export default function App() {
           <Route path="/readings" element={<ReadingsPage />} />
           <Route path="/buildings" element={<BuildingsPage />} />
           <Route path="/alerts" element={<AlertsPage />} />
+          <Route element={<AdminRoute />}>
+            <Route path="/admin/users" element={<UsersPage />} />
+          </Route>
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
