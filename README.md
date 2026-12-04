@@ -34,6 +34,8 @@ Create a building, floor, unit, and meter in that order. Then post a reading usi
 
 `GET /api/v1/insights/forecast?meter_id=1&horizon_days=7` estimates daily usage from that meter's stored readings. Use a meter ID from your own database. The estimate starts after its last recorded day; the website forecast view is still planned.
 
+The API also exposes a bill calculator with caller-supplied tariff slabs, a rule-based insights list, an illustrative carbon estimate, and a wing leaderboard. Their examples and assumptions are in the [API contract](docs/api-contract.md). These results are available in `/docs` and on the website's **Insights & Reports** page. No official campus tariffs or emission factors are bundled.
+
 ## Backend tests
 
 ```powershell
@@ -56,7 +58,7 @@ npm.cmd run dev
 
 Open the local URL printed by Vite, usually `http://localhost:5173`. PowerShell on this Windows laptop blocks `npm.ps1`, so the commands use `npm.cmd`.
 
-The frontend login, Buildings page, Readings page, Alerts page, dashboard totals, and usage chart use the real backend. Start PostgreSQL and the API before signing in with an account created in the backend (for example, the seeded admin). The token is kept in browser session storage and checked again on refresh; logging out removes it. Refresh the dashboard after saving a reading to see updated totals, chart data, and any new alerts. The frontend client's default API address is `http://127.0.0.1:8000`; copy `frontend/.env.example` to `frontend/.env` if you need a different backend URL. Restart Vite after changing that file.
+The frontend login, Buildings page, Readings page, Alerts page, Insights & Reports page, dashboard totals, and usage chart use the real backend. Start PostgreSQL and the API before signing in with an account created in the backend (for example, the seeded admin). The token is kept in browser session storage and checked again on refresh; logging out removes it. Refresh the dashboard after saving a reading to see updated totals, chart data, and any new alerts. The frontend client's default API address is `http://127.0.0.1:8000`; copy `frontend/.env.example` to `frontend/.env` if you need a different backend URL. Restart Vite after changing that file.
 
 An admin can open **Users** in the website sidebar to create other admins, building managers, and residents. A manager can open the same page to create residents in their assigned building and see only those residents. Managers must be assigned a building; residents must be assigned a unit. The backend enforces these permissions on the account API endpoints.
 

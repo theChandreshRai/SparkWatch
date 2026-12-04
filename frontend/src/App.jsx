@@ -8,6 +8,7 @@ import AlertsPage from './pages/AlertsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import StaffRoute from './components/StaffRoute.jsx'
 import UsersPage from './pages/UsersPage.jsx'
+import ReportsPage from './pages/ReportsPage.jsx'
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
           <Route path="/readings" element={<ReadingsPage />} />
           <Route path="/buildings" element={<BuildingsPage />} />
           <Route path="/alerts" element={<AlertsPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
           <Route element={<StaffRoute />}>
             <Route path="/users" element={<UsersPage />} />
           </Route>

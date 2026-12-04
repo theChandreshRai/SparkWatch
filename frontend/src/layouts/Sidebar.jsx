@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Gauge, Building2, Bell, Users, X } from 'lucide-react'
+import { LayoutDashboard, Gauge, Building2, Bell, Users, FileBarChart2, X } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
 
 const NAV_ITEMS = [
@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: '/readings', label: 'Readings', icon: Gauge },
   { to: '/buildings', label: 'Buildings', icon: Building2 },
   { to: '/alerts', label: 'Alerts', icon: Bell },
+  { to: '/reports', label: 'Insights & Reports', icon: FileBarChart2 },
   { to: '/users', label: 'Users', icon: Users, staffOnly: true },
 ]
 

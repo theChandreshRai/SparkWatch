@@ -123,3 +123,25 @@ export async function getAlerts() {
   ])
   return labelAlerts(alerts, meters)
 }
+
+export function getMeterForecast(meterId, days = 7) {
+  const params = new URLSearchParams({ meter_id: meterId, horizon_days: days })
+  return apiRequest(`/api/v1/insights/forecast?${params}`)
+}
+
+export function estimateBill(payload) {
+  return apiRequest('/api/v1/insights/bill-estimate', { method: 'POST', body: payload })
+}
+
+export function getCarbonEstimate() {
+  return apiRequest('/api/v1/sustainability/carbon')
+}
+
+export function getRuleInsights() {
+  return apiRequest('/api/v1/insights/rules?period_days=7')
+}
+
+export function getWingLeaderboard(buildingId) {
+  const params = new URLSearchParams({ building_id: buildingId })
+  return apiRequest(`/api/v1/sustainability/leaderboard?${params}`)
+}

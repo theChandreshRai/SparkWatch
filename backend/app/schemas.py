@@ -152,6 +152,95 @@ class ForecastPublic(BaseModel):
     forecasts: list[ForecastPoint]
 
 
+class TariffSlab(BaseModel):
+    up_to: float | None = Field(ge=0)
+    rate: float = Field(ge=0, allow_inf_nan=False)
+
+
+class BillEstimateInput(BaseModel):
+    meter_type: Literal["electricity", "water"]
+    usage: float = Field(ge=0, allow_inf_nan=False)
+    slabs: list[TariffSlab] = Field(min_length=1)
+    fixed_charge: float = Field(default=0, ge=0, allow_inf_nan=False)
+
+
+class BillBreakdown(BaseModel):
+    units: float
+    rate: float
+    charge: float
+
+
+class BillEstimatePublic(BaseModel):
+    meter_type: Literal["electricity", "water"]
+    currency: Literal["INR"]
+    usage: float
+    unit: Literal["kWh", "litres"]
+    energy_charge: float
+    fixed_charge: float
+    total_bill: float
+    breakdown: list[BillBreakdown]
+
+
+class CarbonAssumptions(BaseModel):
+    electricity_factor_kg_per_kwh: float
+    water_factor_kg_per_litre: float
+    grade_thresholds_kg: dict[str, float | None]
+
+
+class CarbonPublic(BaseModel):
+    building_id: int | None
+    reading_count: int
+    from_: datetime | None = Field(alias="from")
+    to: datetime | None
+    illustrative_only: bool
+    electricity_kwh: float
+    water_litres: float
+    electricity_emissions_kg: float
+    water_emissions_kg: float
+    total_emissions_kg: float
+    grade: Literal["A", "B", "C", "D", "E"]
+    assumptions: CarbonAssumptions
+
+
+class WingRanking(BaseModel):
+    rank: int
+    name: str
+    electricity_kwh_per_person: float
+    water_litres_per_person: float
+    score: float | None
+
+
+class LeaderboardPublic(BaseModel):
+    building_id: int
+    from_: datetime | None = Field(alias="from")
+    to: datetime | None
+    rankings: list[WingRanking]
+    excluded_wings: int
+    method: str
+
+
+class RuleSummary(BaseModel):
+    electricity_kwh: float
+    previous_electricity_kwh: float
+    water_litres: float
+    previous_water_litres: float
+    active_alerts: int
+
+
+class RuleInsight(BaseModel):
+    title: str
+    message: str
+    severity: str
+    source: str
+
+
+class RuleInsightsPublic(BaseModel):
+    period_start: datetime
+    period_end: datetime
+    summary: RuleSummary
+    insights: list[RuleInsight]
+
+
 class TimeseriesPoint(BaseModel):
     timestamp: datetime
     usage: float

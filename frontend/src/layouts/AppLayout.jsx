@@ -9,6 +9,7 @@ const ROUTE_TITLES = {
   '/readings': 'Readings',
   '/buildings': 'Buildings',
   '/alerts': 'Alerts',
+  '/reports': 'Insights & Reports',
   '/users': 'Manage Users',
 }
 

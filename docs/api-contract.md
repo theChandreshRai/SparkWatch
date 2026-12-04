@@ -32,6 +32,10 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 | GET | `/api/v1/dashboard/summary` | Electricity, water, meter, alert totals |
 | GET | `/api/v1/dashboard/timeseries` | UTC day, week, or month chart points |
 | GET | `/api/v1/insights/forecast` | Forecast one permitted meter's daily usage |
+| POST | `/api/v1/insights/bill-estimate` | Estimate a bill using supplied tariff slabs |
+| GET | `/api/v1/insights/rules` | Explain usage changes and active alerts |
+| GET | `/api/v1/sustainability/carbon` | Estimate emissions for visible readings |
+| GET | `/api/v1/sustainability/leaderboard` | Rank wings in a permitted building |
 
 ### Example: login
 
@@ -93,10 +97,30 @@ For the demo, electricity above **12 kWh per interval** triggers `threshold_exce
 
 `GET /api/v1/insights/forecast?meter_id=1&horizon_days=7` uses the caller's normal meter permissions. `horizon_days` defaults to 7 and accepts 1–30. The backend adds stored interval readings into daily totals using Asia/Kolkata dates, then calls P2's weekday-average forecast. The response names the meter, unit (`kWh` or `litres`), first and last history dates, number of history days, method, and dated predictions. The prediction dates start after the **last recorded day**, which may be in the past if readings are old. When too few matching weekdays are available, the method uses the overall average. A meter without readings returns `422`.
 
-This is a simple estimate from demo or manually entered data, not a guarantee of future consumption. The website has no forecast screen yet.
+This is a simple estimate from demo or manually entered data, not a guarantee of future consumption. The website shows it on **Insights & Reports** after a meter is selected.
+
+### Bill estimate
+
+`POST /api/v1/insights/bill-estimate` requires login and a tariff supplied by the caller. Example body:
+
+```json
+{"meter_type":"electricity","usage":120,"slabs":[{"up_to":100,"rate":5},{"up_to":null,"rate":7}],"fixed_charge":10}
+```
+
+The response gives a per-slab breakdown and `total_bill` in INR. For this example the total is ₹650. `up_to` values are cumulative limits; the final slab must have `up_to: null`. This calculation does not read a meter or use an official tariff. Supply the period's usage and verified rates yourself before interpreting it as a real bill.
+
+### Carbon and wing comparison
+
+`GET /api/v1/sustainability/carbon` sums readings visible to the caller. It accepts optional `building_id`, `from`, and `to` filters, with timezone-aware dates. It returns the reading count, electricity and water totals, estimated kg CO2e, a grade, and every factor used. The current factors are **illustrative only**: 0.7 kg CO2e/kWh and 0.001 kg CO2e/litre. Grade limits are A ≤10, B ≤25, C ≤50, D ≤100, and E above 100 kg CO2e for the selected period. A result with `reading_count: 0` means there is no measurement basis; do not treat its grade as a real assessment.
+
+`GET /api/v1/sustainability/leaderboard?building_id=1` is for admins and managers. It accepts optional `from` and `to`. It ranks wings in that building by combined electricity and water usage **per resident**, using P2's leaderboard function. A wing must have at least one resident and readings for both resource types to enter the ranking. `excluded_wings` counts wings lacking that data. With no date filter the comparison uses all stored readings, so comparisons are meaningful only when the wings have comparable coverage.
+
+### Rule-based insights
+
+`GET /api/v1/insights/rules?period_days=7` compares visible electricity and water usage from the latest 7 days against the previous 7 days. `period_days` accepts 1–90; optional `building_id` uses normal scope checks. It also reports the count of visible new alerts. The `insights` list comes from P2's deterministic rule-based text function; it does not call an LLM. Old demo readings outside those windows will not appear in the usage comparison.
 
 ## Current limits
 
-The API does not yet calculate bills, carbon scores, or savings targets. A local development database should not be exposed on the internet as a production service.
+The API does not yet store savings targets or generate LLM recommendations. A local development database should not be exposed on the internet as a production service.
 
-The frontend login, inventory, readings, alerts, dashboard totals, and usage chart use the real API. The website requests the 100 newest alerts for its Alerts page and the 3 newest for the dashboard; the dashboard count includes every visible new alert. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. `simulator/send_readings.py` maps the labels, sets `source=simulator`, and uploads the converted rows through this API. The original CSV files are not directly interchangeable with the upload format.
+The frontend login, inventory, readings, alerts, insights and reports, dashboard totals, and usage chart use the real API. The website requests the 100 newest alerts for its Alerts page and the 3 newest for the dashboard; the dashboard count includes every visible new alert. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. `simulator/send_readings.py` maps the labels, sets `source=simulator`, and uploads the converted rows through this API. The original CSV files are not directly interchangeable with the upload format.
