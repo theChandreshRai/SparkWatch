@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Download, Printer } from 'lucide-react'
-import { downloadReadingsCsv, getReportSummary } from '../services/dataSource.js'
+import { Download } from 'lucide-react'
+import { downloadReadingsCsv, downloadSummaryPdf, getReportSummary } from '../services/dataSource.js'
 import { formatISTDateTime, formatNumber, getISTDateKey } from '../utils/formatters.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -65,10 +65,22 @@ export default function ReportExportPanel({ user, buildings }) {
     }
   }
 
+  async function downloadPdf() {
+    setError('')
+    setBusy(true)
+    try {
+      await downloadSummaryPdf(parameters().csv)
+    } catch (err) {
+      setError(err?.message || 'Unable to download PDF report.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <section className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6" aria-label="Export usage report">
       <h2 className="text-base font-semibold text-ink">Export usage report</h2>
-      <p className="mt-1 text-xs text-ink-secondary">Choose a date range, preview the totals, then download readings as CSV or print the preview to PDF.</p>
+      <p className="mt-1 text-xs text-ink-secondary">Choose a date range, then download individual readings as CSV or a daily usage summary as PDF.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         {user?.role === 'admin' ? (
           <label className="text-xs font-medium text-ink">Building
@@ -88,7 +100,7 @@ export default function ReportExportPanel({ user, buildings }) {
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-50" onClick={showPreview} disabled={busy}>Preview totals</button>
         <button type="button" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium text-ink disabled:opacity-50" onClick={downloadCsv} disabled={busy}><Download className="h-4 w-4" /> Download CSV</button>
-        {preview ? <button type="button" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium text-ink" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print / Save PDF</button> : null}
+        <button type="button" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium text-ink disabled:opacity-50" onClick={downloadPdf} disabled={busy}><Download className="h-4 w-4" /> Download PDF</button>
       </div>
       {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
       {preview ? (

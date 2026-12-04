@@ -26,7 +26,9 @@ export async function apiRequest(path, options = {}) {
 
   const data = response.ok && responseType === "text"
     ? await response.text()
-    : await response.json().catch(() => null);
+    : response.ok && responseType === "blob"
+      ? await response.blob()
+      : await response.json().catch(() => null);
   if (!response.ok) {
     const detail = data?.detail;
     const message = typeof detail === "string" ? detail : `Request failed (${response.status})`;

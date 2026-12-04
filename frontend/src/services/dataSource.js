@@ -177,6 +177,18 @@ export async function downloadReadingsCsv(params) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+export async function downloadSummaryPdf(params) {
+  const pdf = await apiRequest(`/api/v1/reports/summary.pdf?${new URLSearchParams(params)}`, { responseType: 'blob' })
+  const url = URL.createObjectURL(pdf)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `sparkwatch-usage-${params.from_date}-${params.to_date}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export function getWingLeaderboard(buildingId) {
   const params = new URLSearchParams({ building_id: buildingId })
   return apiRequest(`/api/v1/sustainability/leaderboard?${params}`)

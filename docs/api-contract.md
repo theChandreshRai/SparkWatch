@@ -26,6 +26,7 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 | GET / POST | `/api/v1/units` | List or create units |
 | GET / POST | `/api/v1/meters` | List or create meters |
 | GET | `/api/v1/reports/readings.csv` | Download scoped readings for an IST date range |
+| GET | `/api/v1/reports/summary.pdf` | Download a scoped daily usage summary as a PDF |
 | PATCH | `/api/v1/meters/{meter_id}/assignment` | Admin or manager assigns/unassigns a resident |
 | GET / POST | `/api/v1/readings` | Filter history or enter one reading |
 | POST | `/api/v1/readings/upload` | Import a CSV file |
@@ -105,7 +106,7 @@ The website's bell in the top-left header lists recent new and acknowledged aler
 
 ### Report export
 
-`GET /api/v1/reports/readings.csv?from_date=2026-12-01&to_date=2026-12-30` downloads stored interval readings for inclusive IST calendar dates. The range may cover at most 90 days. Optional `building_id` and `meter_type=electricity|water` filters use normal role permissions. The CSV includes reading time in IST, building, unit, wing, meter, value, unit of measure, and source. User-supplied names are escaped to prevent spreadsheet formula execution. On **Insights & Reports**, preview totals for the same selected dates, download the detailed CSV, or use the browser's **Print / Save PDF** button for a summary report. The PDF summary is not a row-by-row export.
+`GET /api/v1/reports/readings.csv?from_date=2026-12-01&to_date=2026-12-30` downloads stored interval readings for inclusive IST calendar dates. The range may cover at most 90 days. Optional `building_id` and `meter_type=electricity|water` filters use normal role permissions. The CSV includes reading time in IST, building, unit, wing, meter, value, unit of measure, and source. User-supplied names are escaped to prevent spreadsheet formula execution. `GET /api/v1/reports/summary.pdf` uses the same date and role scope rules and returns a downloadable PDF with totals and a daily breakdown; it also accepts optional `building_id`. On **Insights & Reports**, use **Download CSV** for individual readings or **Download PDF** for the daily summary.
 
 ### Forecast
 
