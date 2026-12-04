@@ -139,6 +139,16 @@ class DashboardSummary(BaseModel):
     active_alerts: int
 
 
+class DailyUsageAverage(BaseModel):
+    days: int
+    period_start: datetime
+    period_end_exclusive: datetime
+    electricity_kwh_per_day: float
+    water_litres_per_day: float
+    electricity_readings: int
+    water_readings: int
+
+
 class ForecastPoint(BaseModel):
     date: date
     usage: float

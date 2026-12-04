@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.models import Alert, Floor, Meter, Reading, Unit, User
-from app.schemas import DashboardSummary, TimeseriesPoint
+from app.schemas import DailyUsageAverage, DashboardSummary, TimeseriesPoint
 from app.security import current_user, resolve_scope
 
 router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
@@ -54,6 +54,35 @@ def scoped_readings(
 def check_dates(from_: datetime | None, to: datetime | None) -> None:
     if from_ is not None and to is not None and from_ > to:
         raise HTTPException(status_code=422, detail="from must be before to")
+
+
+@router.get("/daily-average", response_model=DailyUsageAverage)
+def daily_average(
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+):
+    """Average interval usage across the previous 14 complete IST days."""
+    period_end = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0)
+    period_start = period_end - timedelta(days=14)
+    building_id, unit_id = resolve_scope(session, user, None)
+    resident_id = user.id if user.role == "resident" else None
+    totals = {"electricity": 0.0, "water": 0.0}
+    counts = {"electricity": 0, "water": 0}
+    for reading, meter_type in scoped_readings(
+        session, building_id, period_start, period_end - timedelta(microseconds=1),
+        unit_id=unit_id, resident_id=resident_id,
+    ):
+        totals[meter_type] += reading.value
+        counts[meter_type] += 1
+    return {
+        "days": 14,
+        "period_start": period_start,
+        "period_end_exclusive": period_end,
+        "electricity_kwh_per_day": totals["electricity"] / 14,
+        "water_litres_per_day": totals["water"] / 14,
+        "electricity_readings": counts["electricity"],
+        "water_readings": counts["water"],
+    }
 
 
 @router.get("/summary", response_model=DashboardSummary)

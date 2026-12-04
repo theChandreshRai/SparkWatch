@@ -14,8 +14,9 @@ function labelAlerts(alerts, meters) {
 export async function getDashboardSummary() {
   const todayStartUtc = new Date(`${getISTDateKey()}T00:00:00+05:30`).toISOString()
   const nowUtc = new Date().toISOString()
-  const [summary, meters, alerts] = await Promise.all([
+  const [summary, averages, meters, alerts] = await Promise.all([
     apiRequest(`/api/v1/dashboard/summary?from=${encodeURIComponent(todayStartUtc)}&to=${encodeURIComponent(nowUtc)}`),
+    apiRequest('/api/v1/dashboard/daily-average'),
     apiRequest('/api/v1/meters'),
     apiRequest('/api/v1/alerts?limit=3'),
   ])
@@ -23,6 +24,8 @@ export async function getDashboardSummary() {
   return {
     electricityTodayKwh: summary.electricity_kwh,
     waterTodayLitres: summary.water_litres,
+    electricity14DayAverage: averages.electricity_readings ? averages.electricity_kwh_per_day : null,
+    water14DayAverage: averages.water_readings ? averages.water_litres_per_day : null,
     activeAlertsCount: summary.active_alerts,
     activeMetersCount: meters.filter((meter) => meter.active).length,
     totalMetersCount: summary.meter_count,

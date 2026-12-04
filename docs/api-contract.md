@@ -31,6 +31,7 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 | GET | `/api/v1/alerts` | List detected alerts within the caller's scope |
 | PATCH | `/api/v1/alerts/{alert_id}/status` | Admin or manager acknowledges or resolves an alert in their building |
 | GET | `/api/v1/dashboard/summary` | Electricity, water, meter, alert totals |
+| GET | `/api/v1/dashboard/daily-average` | Mean daily electricity and water usage over the previous 14 complete IST days |
 | GET | `/api/v1/dashboard/timeseries` | UTC day, week, or month chart points |
 | GET | `/api/v1/insights/forecast` | Forecast one permitted meter's daily usage |
 | POST | `/api/v1/insights/bill-estimate` | Estimate a bill using supplied tariff slabs |
@@ -92,6 +93,8 @@ For the demo, electricity above **12 kWh per interval** triggers `threshold_exce
 ### Dashboard
 
 `GET /api/v1/dashboard/summary` accepts optional `building_id`, `from`, and `to`. It returns `electricity_kwh`, `water_litres`, `meter_count`, and `active_alerts`. The alert count includes all visible alerts with `status=new` or `status=acknowledged`; it is not limited by the reading date filters.
+
+`GET /api/v1/dashboard/daily-average` uses the 14 complete Asia/Kolkata calendar days before today. It sums interval readings in the caller's scope and divides each resource total by 14, including days with no readings as zero usage. Admins see all buildings, managers their assigned building, and residents permitted meters in their unit. The response includes `electricity_readings` and `water_readings` so the website can distinguish an actual zero average from no data; it shows "no readings" if a resource has none in the window. The endpoint returns the inclusive `period_start` and exclusive `period_end_exclusive` boundaries.
 
 `GET /api/v1/dashboard/timeseries` requires `meter_type=electricity` or `meter_type=water`. It also accepts optional `building_id`, `interval=hour|day|week|month`, `from`, and `to`. Each point has `timestamp` and `usage`. Buckets use Asia/Kolkata calendar boundaries, then return their timestamps in UTC. The frontend requests hourly buckets for the last 24 hours and daily buckets for its 7- and 30-day views.
 
