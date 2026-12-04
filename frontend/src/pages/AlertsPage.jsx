@@ -164,7 +164,7 @@ export default function AlertsPage() {
                     <span className="rounded-md bg-surface px-2 py-0.5 font-medium text-ink">
                       {formatRule(alert.rule)}
                     </span>
-                    <span>{formatISTDateTime(alert.created_at)}</span>
+                    <span title={`Saved ${formatISTDateTime(alert.created_at)}`}>{formatISTDateTime(alert.reading_timestamp_utc || alert.created_at)}</span>
                   </div>
                 </article>
               ))}
@@ -179,7 +179,7 @@ export default function AlertsPage() {
                     <th className="py-3 pr-4">Rule</th>
                     <th className="py-3 pr-4">Meter</th>
                     <th className="py-3 pr-4">Message</th>
-                    <th className="py-3 pr-4">Time (IST)</th>
+                    <th className="py-3 pr-4">Reading time (IST)</th>
                     <th className="py-3">Status</th>
                   </tr>
                 </thead>
@@ -201,7 +201,7 @@ export default function AlertsPage() {
                         {alert.message || '—'}
                       </td>
                       <td className="py-3.5 pr-4 whitespace-nowrap text-xs text-ink-secondary">
-                        {formatISTDateTime(alert.created_at)}
+                        <span title={`Saved ${formatISTDateTime(alert.created_at)}`}>{formatISTDateTime(alert.reading_timestamp_utc || alert.created_at)}</span>
                       </td>
                       <td className="py-3.5 whitespace-nowrap">
                         <AlertStatusBadge status={alert.status} />

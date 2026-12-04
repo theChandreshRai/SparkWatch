@@ -23,6 +23,7 @@ class DuplicateReading(Exception):
 DEMO_ANOMALY_CONFIG = {
     **DEFAULT_ANOMALY_CONFIG,
     "thresholds": {**DEFAULT_ANOMALY_CONFIG["thresholds"], "electricity": 12.0},
+    "zscore": {**DEFAULT_ANOMALY_CONFIG["zscore"], "min_periods": 12},
 }
 
 
@@ -66,6 +67,8 @@ def ingest_reading(session: Session, data: ReadingCreate) -> Reading:
         inputs.append(anomaly_input(reading, meter.meter_type))
         for anomaly in detect_anomalies(inputs, DEMO_ANOMALY_CONFIG):
             if anomaly["reading_id"] == reading.id:
+                if anomaly["rule"] == "rolling_zscore" and anomaly["z_score"] <= 0:
+                    continue
                 session.add(
                     Alert(
                         meter_id=meter.id,

@@ -1,5 +1,7 @@
 """Readings produce stored alerts, including through CSV, with role scoped access."""
 
+from datetime import datetime, timedelta, timezone
+
 from app.security import create_token
 from tests.test_api_core import client, create_meter  # noqa: F401 - isolated database fixture
 
@@ -29,10 +31,49 @@ def test_new_reading_creates_alert_and_summary_count(client):
     assert alerts[0]["meter_id"] == meter_id
     assert alerts[0]["rule"] == "threshold_exceeded"
     assert alerts[0]["status"] == "new"
+    assert alerts[0]["reading_timestamp_utc"].startswith("2026-12-02T07:30:00")
     assert client.get("/api/v1/dashboard/summary").json()["active_alerts"] == 1
 
     assert post_reading(client, meter_id, 7, 15.0).status_code == 409
     assert len(client.get("/api/v1/alerts").json()) == 1
+
+
+def test_alerts_are_ordered_by_reading_time_not_import_time(client):
+    meter_id = create_meter(client)
+    assert post_reading(client, meter_id, 8, 15).status_code == 201
+    assert post_reading(client, meter_id, 7, 15).status_code == 201
+    alerts = client.get("/api/v1/alerts").json()
+    assert [alert["reading_timestamp_utc"][:16] for alert in alerts] == [
+        "2026-12-02T08:30", "2026-12-02T07:30"
+    ]
+
+
+def test_rolling_alerts_focus_on_upward_usage_changes(client):
+    meter_id = create_meter(client)
+    start = datetime(2026, 12, 1, 6, 30, tzinfo=timezone.utc)
+    for index in range(12):
+        response = client.post(
+            "/api/v1/readings",
+            json={
+                "meter_id": meter_id,
+                "timestamp_utc": (start + timedelta(hours=index)).isoformat(),
+                "value": 5 + (index % 3) * 0.1,
+                "source": "manual",
+            },
+        )
+        assert response.status_code == 201
+    for index, value in ((12, 10), (13, 0.1)):
+        assert client.post(
+            "/api/v1/readings",
+            json={
+                "meter_id": meter_id,
+                "timestamp_utc": (start + timedelta(hours=index)).isoformat(),
+                "value": value,
+                "source": "manual",
+            },
+        ).status_code == 201
+    alerts = client.get("/api/v1/alerts").json()
+    assert [alert["rule"] for alert in alerts] == ["rolling_zscore"]
 
 
 def test_csv_import_runs_same_detection(client):

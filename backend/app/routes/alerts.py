@@ -3,11 +3,11 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_session
-from app.models import Alert, Floor, Meter, Unit, User
+from app.models import Alert, Floor, Meter, Reading, Unit, User
 from app.schemas import AlertPublic
 from app.security import current_user, resolve_scope
 
@@ -22,7 +22,13 @@ def list_alerts(
     user: User = Depends(current_user),
 ):
     building_id, unit_id = resolve_scope(session, user, None)
-    statement = select(Alert).join(Meter).join(Unit).join(Floor)
+    statement = (
+        select(Alert, Reading.timestamp_utc)
+        .outerjoin(Reading, Alert.reading_id == Reading.id)
+        .join(Meter, Alert.meter_id == Meter.id)
+        .join(Unit, Meter.unit_id == Unit.id)
+        .join(Floor, Unit.floor_id == Floor.id)
+    )
     if building_id is not None:
         statement = statement.where(Floor.building_id == building_id)
     if unit_id is not None:
@@ -33,5 +39,20 @@ def list_alerts(
         )
     if status is not None:
         statement = statement.where(Alert.status == status)
-    statement = statement.order_by(Alert.created_at.desc(), Alert.id.desc()).limit(limit)
-    return session.scalars(statement).all()
+    statement = statement.order_by(
+        func.coalesce(Reading.timestamp_utc, Alert.created_at).desc(), Alert.id.desc()
+    ).limit(limit)
+    return [
+        {
+            "id": alert.id,
+            "meter_id": alert.meter_id,
+            "reading_id": alert.reading_id,
+            "rule": alert.rule,
+            "severity": alert.severity,
+            "message": alert.message,
+            "created_at": alert.created_at,
+            "reading_timestamp_utc": timestamp,
+            "status": alert.status,
+        }
+        for alert, timestamp in session.execute(statement)
+    ]

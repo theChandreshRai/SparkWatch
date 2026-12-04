@@ -134,7 +134,7 @@ export default function DashboardPage() {
                     <div className="flex items-center justify-between gap-2">
                       <SeverityBadge severity={alert.severity} />
                       <span className="text-[11px] text-ink-secondary">
-                        {formatISTDateTime(alert.created_at)}
+                        {formatISTDateTime(alert.reading_timestamp_utc || alert.created_at)}
                       </span>
                     </div>
                     <p className="mt-2 text-xs font-medium text-ink">

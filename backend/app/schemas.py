@@ -124,6 +124,7 @@ class AlertPublic(BaseModel):
     severity: str
     message: str
     created_at: datetime
+    reading_timestamp_utc: datetime | None
     status: Literal["new", "acknowledged", "resolved"]
 
 
