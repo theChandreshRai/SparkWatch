@@ -6,11 +6,10 @@ import { AlertStatusBadge, SeverityBadge } from '../components/Badges.jsx'
 import { EmptyState, ErrorState } from '../components/StateFeedback.jsx'
 
 const RULE_LABELS = {
-  spike: 'Spike',
+  threshold_exceeded: 'High usage',
+  rolling_zscore: 'Unusual change',
   night_usage: 'Night usage',
-  leak: 'Water leak',
-  threshold: 'Threshold',
-  ml_anomaly: 'ML anomaly',
+  possible_water_leak: 'Possible water leak',
 }
 
 function formatRule(rule) {

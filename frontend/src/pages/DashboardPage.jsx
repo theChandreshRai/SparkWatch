@@ -64,10 +64,10 @@ export default function DashboardPage() {
           />
           <StatCard
             title="Active Alerts"
-            value={loading ? null : '—'}
+            value={loading ? null : summary?.activeAlertsCount ?? 0}
             icon={AlertTriangle}
             accent="danger"
-            subtitle="Alert integration pending"
+            subtitle="New anomaly alerts across visible meters"
             loading={loading}
           />
           <StatCard
@@ -121,8 +121,8 @@ export default function DashboardPage() {
             ) : latestAlerts.length === 0 ? (
               <EmptyState
                 icon={Bell}
-                title="Alerts not connected yet"
-                message="Detected alerts will appear here after alert storage and API integration."
+                title="No alerts yet"
+                message="Newly reported readings will appear here if an anomaly rule flags them."
               />
             ) : (
               <ul className="space-y-3">

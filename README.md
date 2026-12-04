@@ -54,7 +54,7 @@ npm.cmd run dev
 
 Open the local URL printed by Vite, usually `http://localhost:5173`. PowerShell on this Windows laptop blocks `npm.ps1`, so the commands use `npm.cmd`.
 
-The frontend login, Buildings page, Readings page, dashboard totals, and usage chart now use the real backend. Start PostgreSQL and the API before signing in with an account created in the backend (for example, the seeded admin). The token is kept in browser session storage and checked again on refresh; logging out removes it. Alerts are not yet connected to the backend. Refresh the dashboard after saving a reading to see updated totals and chart data. The frontend client's default API address is `http://127.0.0.1:8000`; copy `frontend/.env.example` to `frontend/.env` if you need a different backend URL. Restart Vite after changing that file.
+The frontend login, Buildings page, Readings page, Alerts page, dashboard totals, and usage chart use the real backend. Start PostgreSQL and the API before signing in with an account created in the backend (for example, the seeded admin). The token is kept in browser session storage and checked again on refresh; logging out removes it. Refresh the dashboard after saving a reading to see updated totals, chart data, and any new alerts. The frontend client's default API address is `http://127.0.0.1:8000`; copy `frontend/.env.example` to `frontend/.env` if you need a different backend URL. Restart Vite after changing that file.
 
 An admin can open **Users** in the website sidebar to create other admins, building managers, and residents. A manager can open the same page to create residents in their assigned building and see only those residents. Managers must be assigned a building; residents must be assigned a unit. The backend enforces these permissions on the account API endpoints.
 
@@ -62,4 +62,4 @@ Admins and managers can also assign a meter to a new or existing resident from *
 
 ## Import simulated readings
 
-P4's CSV readings can be imported through the API after starting PostgreSQL and the backend. Follow the commands and CSV mapping in [simulator/README.md](simulator/README.md). They are fake demo readings. Newly accepted readings run the anomaly rules and store alerts; an existing reading is not checked again. Run `alembic upgrade head` before starting the updated backend so the alerts table exists. You can inspect stored results at `GET /api/v1/alerts` in `/docs`; the website Alerts page is the next integration step.
+P4's CSV readings can be imported through the API after starting PostgreSQL and the backend. Follow the commands and CSV mapping in [simulator/README.md](simulator/README.md). They are fake demo readings. Newly accepted readings run the anomaly rules and store alerts; an existing reading is not checked again. Run `alembic upgrade head` before starting the updated backend so the alerts table exists. You can inspect stored results at `GET /api/v1/alerts` in `/docs` or on the website Alerts page.

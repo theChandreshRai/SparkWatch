@@ -1,39 +1,32 @@
-/**
- * Single data adapter for SparkWatch.
- *
- * Pages and components MUST ONLY call these exported functions and NEVER import
- * files from `src/mocks/` directly. When the backend API wrapper and auth provider
- * are ready, replace the bodies of these functions with real API calls without
- * changing any UI component.
- */
+/** API backed data adapter shared by SparkWatch pages. */
 
-import alertsMock from '../mocks/alerts.json'
 import { getISTDateKey } from '../utils/formatters.js'
 import { apiRequest } from '../api/client.js'
 
-const MOCK_DELAY_MS = 400
-
-const alertsStore = [...alertsMock]
-
-function delay(ms = MOCK_DELAY_MS) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+function labelAlerts(alerts, meters) {
+  const meterById = new Map(meters.map((meter) => [meter.id, meter]))
+  return alerts.map((alert) => ({
+    ...alert,
+    meter_label: meterById.get(alert.meter_id)?.label || `Meter #${alert.meter_id}`,
+  }))
 }
 
 export async function getDashboardSummary() {
   const todayStartUtc = new Date(`${getISTDateKey()}T00:00:00+05:30`).toISOString()
   const nowUtc = new Date().toISOString()
-  const [summary, meters] = await Promise.all([
+  const [summary, meters, alerts] = await Promise.all([
     apiRequest(`/api/v1/dashboard/summary?from=${encodeURIComponent(todayStartUtc)}&to=${encodeURIComponent(nowUtc)}`),
     apiRequest('/api/v1/meters'),
+    apiRequest('/api/v1/alerts?limit=3'),
   ])
 
   return {
     electricityTodayKwh: summary.electricity_kwh,
     waterTodayLitres: summary.water_litres,
-    activeAlertsCount: null,
+    activeAlertsCount: summary.active_alerts,
     activeMetersCount: meters.filter((meter) => meter.active).length,
     totalMetersCount: summary.meter_count,
-    latestAlerts: [],
+    latestAlerts: labelAlerts(alerts, meters),
   }
 }
 
@@ -124,6 +117,9 @@ export function assignMeter(meterId, userId) {
 }
 
 export async function getAlerts() {
-  await delay()
-  return [...alertsStore].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+  const [alerts, meters] = await Promise.all([
+    apiRequest('/api/v1/alerts?limit=100'),
+    apiRequest('/api/v1/meters'),
+  ])
+  return labelAlerts(alerts, meters)
 }
