@@ -36,6 +36,8 @@ Create a building, floor, unit, and meter in that order. Then post a reading usi
 
 The API also exposes a bill calculator with caller-supplied tariff slabs, a rule-based insights list, an illustrative carbon estimate, and a wing leaderboard. Their examples and assumptions are in the [API contract](docs/api-contract.md). These results are available in `/docs` and on the website's **Insights & Reports** page. No official campus tariffs or emission factors are bundled.
 
+For optional Gemini recommendations, create a Gemini API key in Google AI Studio and add `GEMINI_API_KEY=...` to the untracked `backend/.env`. Install updated backend requirements and restart Uvicorn. On **Insights & Reports**, click **Generate recommendations**; the app makes one on-demand request using scoped aggregate facts. If Gemini is unavailable or the key is absent, rule-based guidance appears instead. The default model is `gemini-3.5-flash-lite` and can be changed with `GEMINI_MODEL`. Do not put the key in the frontend or commit it. The Gemini project shown as **Free tier / Set up billing** is not linked to a billing account; enabling billing later changes that. See [Google's billing guide](https://aistudio.google.com/docs/billing) for current terms.
+
 ## Backend tests
 
 ```powershell

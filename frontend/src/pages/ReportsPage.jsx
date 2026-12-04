@@ -8,6 +8,7 @@ import {
 } from '../services/dataSource.js'
 import { formatNumber } from '../utils/formatters.js'
 import ReportExportPanel from '../components/ReportExportPanel.jsx'
+import AIRecommendationsPanel from '../components/AIRecommendationsPanel.jsx'
 
 const card = 'rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6'
 const field = 'mt-1.5 w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm text-ink'
@@ -144,6 +145,8 @@ export default function ReportsPage() {
       </div>
 
       <ReportExportPanel user={user} buildings={buildings} />
+
+      <AIRecommendationsPanel user={user} buildings={buildings} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className={card} aria-label="Usage forecast">

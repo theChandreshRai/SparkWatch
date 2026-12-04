@@ -258,6 +258,30 @@ class RuleInsightsPublic(BaseModel):
     insights: list[RuleInsight]
 
 
+class RecommendationRequest(BaseModel):
+    building_id: int | None = Field(default=None, gt=0)
+    period_days: int = Field(default=7, ge=1, le=30)
+
+
+class RecommendationPublic(BaseModel):
+    title: str
+    action: str
+
+
+class RecommendationsPublic(BaseModel):
+    period_start: datetime
+    period_end: datetime
+    period_days: int
+    scope: str
+    summary: RuleSummary
+    current_reading_count: int
+    previous_reading_count: int
+    alert_rules: dict[str, int]
+    source: Literal["gemini", "rules"]
+    notice: str | None
+    recommendations: list[RecommendationPublic]
+
+
 class TargetCreate(BaseModel):
     building_id: int = Field(gt=0)
     meter_type: Literal["electricity", "water"]

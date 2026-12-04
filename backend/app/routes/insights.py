@@ -1,5 +1,7 @@
 """Read-only analytics calculated from stored, scoped readings."""
 
+import logging
+import os
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -12,13 +14,18 @@ from analytics.ai_insights import generate_insights
 from analytics.billing import estimate_bill
 from analytics.forecast import forecast_usage
 from app.database import get_session
-from app.models import Alert, Floor, Meter, Reading, Unit, User
+from app.models import Alert, Building, Floor, Meter, Reading, Unit, User
 from app.routes.dashboard import scoped_readings
-from app.schemas import BillEstimateInput, BillEstimatePublic, ForecastPublic, RuleInsightsPublic
+from app.schemas import (
+    BillEstimateInput, BillEstimatePublic, ForecastPublic, RecommendationRequest,
+    RecommendationsPublic, RuleInsightsPublic,
+)
 from app.security import current_user, require_meter, resolve_scope
+from app.services.gemini_recommendations import generate_gemini_recommendations
 
 router = APIRouter(prefix="/api/v1/insights", tags=["insights"])
 IST = ZoneInfo("Asia/Kolkata")
+logger = logging.getLogger(__name__)
 
 
 @router.get("/forecast", response_model=ForecastPublic)
@@ -77,13 +84,8 @@ def bill_estimate(
     return {"meter_type": data.meter_type, "currency": "INR", **estimate}
 
 
-@router.get("/rules", response_model=RuleInsightsPublic)
-def rule_insights(
-    building_id: int | None = Query(default=None, gt=0),
-    period_days: int = Query(default=7, ge=1, le=90),
-    session: Session = Depends(get_session),
-    user: User = Depends(current_user),
-):
+def collect_insight_facts(session: Session, user: User, building_id: int | None, period_days: int) -> dict:
+    """Calculate usage and alert facts once using the caller's database scope."""
     building_id, unit_id = resolve_scope(session, user, building_id)
     now = datetime.now(timezone.utc)
     current_start = now - timedelta(days=period_days)
@@ -92,6 +94,7 @@ def rule_insights(
         "current": {"electricity": 0.0, "water": 0.0},
         "previous": {"electricity": 0.0, "water": 0.0},
     }
+    counts = {"current": 0, "previous": 0}
     resident_id = user.id if user.role == "resident" else None
     for reading, meter_type in scoped_readings(
         session, building_id, previous_start, now, unit_id=unit_id, resident_id=resident_id
@@ -101,9 +104,10 @@ def rule_insights(
             timestamp = timestamp.replace(tzinfo=timezone.utc)
         period = "current" if timestamp >= current_start else "previous"
         totals[period][meter_type] += reading.value
+        counts[period] += 1
 
     alert_query = (
-        select(func.count(Alert.id))
+        select(Alert.rule, func.count(Alert.id))
         .join(Meter, Alert.meter_id == Meter.id)
         .join(Unit, Meter.unit_id == Unit.id)
         .join(Floor, Unit.floor_id == Floor.id)
@@ -117,7 +121,8 @@ def rule_insights(
         alert_query = alert_query.where(
             or_(Meter.assigned_user_id.is_(None), Meter.assigned_user_id == resident_id)
         )
-    active_alerts = session.scalar(alert_query) or 0
+    alert_rules = dict(session.execute(alert_query.group_by(Alert.rule)).all())
+    active_alerts = sum(alert_rules.values())
     summary = {
         "electricity_kwh": totals["current"]["electricity"],
         "previous_electricity_kwh": totals["previous"]["electricity"],
@@ -129,5 +134,94 @@ def rule_insights(
         "period_start": current_start,
         "period_end": now,
         "summary": summary,
-        "insights": generate_insights(summary),
+        "current_reading_count": counts["current"],
+        "previous_reading_count": counts["previous"],
+        "alert_rules": alert_rules,
+        "building_id": building_id,
+    }
+
+
+@router.get("/rules", response_model=RuleInsightsPublic)
+def rule_insights(
+    building_id: int | None = Query(default=None, gt=0),
+    period_days: int = Query(default=7, ge=1, le=90),
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+):
+    facts = collect_insight_facts(session, user, building_id, period_days)
+    return {
+        "period_start": facts["period_start"],
+        "period_end": facts["period_end"],
+        "summary": facts["summary"],
+        "insights": generate_insights(facts["summary"]),
+    }
+
+
+@router.post("/recommendations", response_model=RecommendationsPublic)
+def recommendations(
+    data: RecommendationRequest,
+    session: Session = Depends(get_session),
+    user: User = Depends(current_user),
+):
+    facts = collect_insight_facts(session, user, data.building_id, data.period_days)
+    if facts["building_id"] is not None:
+        building = session.get(Building, facts["building_id"])
+        scope = building.name if building else "Assigned building"
+    else:
+        scope = "All campus buildings"
+    if user.role == "resident":
+        scope = "Your permitted meters"
+
+    response = {
+        "period_start": facts["period_start"],
+        "period_end": facts["period_end"],
+        "period_days": data.period_days,
+        "scope": scope,
+        "summary": facts["summary"],
+        "current_reading_count": facts["current_reading_count"],
+        "previous_reading_count": facts["previous_reading_count"],
+        "alert_rules": facts["alert_rules"],
+    }
+    if not facts["current_reading_count"] and not facts["previous_reading_count"] and not facts["alert_rules"]:
+        return {
+            **response,
+            "source": "rules",
+            "notice": "No readings or active alerts are available in this scope yet.",
+            "recommendations": [{
+                "title": "Add readings first",
+                "action": "Add or import meter readings, then generate recommendations again.",
+            }],
+        }
+
+    provider_facts = {
+        "current_period_days": data.period_days,
+        "current_reading_count": facts["current_reading_count"],
+        "previous_reading_count": facts["previous_reading_count"],
+        "summary": facts["summary"],
+        "active_alert_rules": facts["alert_rules"],
+        "data_source": "stored demo or manually entered interval readings",
+    }
+    if os.environ.get("GEMINI_API_KEY", "").strip():
+        try:
+            return {
+                **response,
+                "source": "gemini",
+                "notice": None,
+                "recommendations": generate_gemini_recommendations(provider_facts),
+            }
+        except Exception:
+            logger.warning("Gemini recommendations unavailable; using rule-based fallback")
+            notice = "Gemini is unavailable right now. Showing rule-based guidance instead."
+    else:
+        notice = "Gemini is not configured. Showing rule-based guidance instead."
+
+    rule_items = generate_insights(facts["summary"])
+    return {
+        **response,
+        "source": "rules",
+        "notice": notice,
+        "recommendations": [
+            {"title": item["title"], "action": item["message"]}
+            for item in rule_items[:3]
+        ],
     }

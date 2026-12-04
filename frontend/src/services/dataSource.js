@@ -161,6 +161,10 @@ export function getRuleInsights() {
   return apiRequest('/api/v1/insights/rules?period_days=7')
 }
 
+export function getAIRecommendations(payload) {
+  return apiRequest('/api/v1/insights/recommendations', { method: 'POST', body: payload })
+}
+
 export function getReportSummary(params) {
   return apiRequest(`/api/v1/dashboard/summary?${new URLSearchParams(params)}`)
 }
