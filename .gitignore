@@ -217,6 +217,9 @@ tempCodeRunnerFile.py
 # PyPI configuration file
 .pypirc
 
+# Evaluation materials and project documents are kept outside this repository.
+/docs/
+
 # Marimo
 marimo/_static/
 marimo/_lsp/
