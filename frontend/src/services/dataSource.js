@@ -145,3 +145,11 @@ export function getWingLeaderboard(buildingId) {
   const params = new URLSearchParams({ building_id: buildingId })
   return apiRequest(`/api/v1/sustainability/leaderboard?${params}`)
 }
+
+export function getTargets() {
+  return apiRequest('/api/v1/targets')
+}
+
+export function createTarget(payload) {
+  return apiRequest('/api/v1/targets', { method: 'POST', body: payload })
+}

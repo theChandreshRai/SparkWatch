@@ -36,6 +36,7 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 | GET | `/api/v1/insights/rules` | Explain usage changes and active alerts |
 | GET | `/api/v1/sustainability/carbon` | Estimate emissions for visible readings |
 | GET | `/api/v1/sustainability/leaderboard` | Rank wings in a permitted building |
+| GET / POST | `/api/v1/targets` | List or create building savings targets |
 
 ### Example: login
 
@@ -119,8 +120,18 @@ The response gives a per-slab breakdown and `total_bill` in INR. For this exampl
 
 `GET /api/v1/insights/rules?period_days=7` compares visible electricity and water usage from the latest 7 days against the previous 7 days. `period_days` accepts 1–90; optional `building_id` uses normal scope checks. It also reports the count of visible new alerts. The `insights` list comes from P2's deterministic rule-based text function; it does not call an LLM. Old demo readings outside those windows will not appear in the usage comparison.
 
+### Savings targets
+
+Admins and managers may create and view targets at `/api/v1/targets`; managers are limited to their building. Residents cannot use this route. A target specifies `building_id`, `meter_type`, `period_start`, `period_end`, and positive `target_usage`. Dates are IST calendar dates. Example:
+
+```json
+{"building_id":1,"meter_type":"electricity","period_start":"2026-12-01","period_end":"2026-12-14","target_usage":500}
+```
+
+The response includes actual usage from stored readings up to now, reading count, percentage of target used, and status (`no_data`, `in_progress`, `met`, or `exceeded`). Progress over 100% means the target was exceeded. An exact duplicate building, resource, and date range returns `409`. The website form is on **Insights & Reports**.
+
 ## Current limits
 
-The API does not yet store savings targets or generate LLM recommendations. A local development database should not be exposed on the internet as a production service.
+The API does not yet generate LLM recommendations or stream live WebSocket updates. A local development database should not be exposed on the internet as a production service.
 
 The frontend login, inventory, readings, alerts, insights and reports, dashboard totals, and usage chart use the real API. The website requests the 100 newest alerts for its Alerts page and the 3 newest for the dashboard; the dashboard count includes every visible new alert. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. `simulator/send_readings.py` maps the labels, sets `source=simulator`, and uploads the converted rows through this API. The original CSV files are not directly interchangeable with the upload format.

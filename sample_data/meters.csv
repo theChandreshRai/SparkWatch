@@ -1,5 +1,37 @@
-meter_id,building_id,meter_type,meter_name,unit
-M001,B001,electricity,Academic Electricity Meter,kWh
-M002,B001,water,Academic Water Meter,litres
-M003,B002,electricity,Hostel Electricity Meter,kWh
-M004,B002,water,Hostel Water Meter,litres
+meter_id,building_id,meter_type,meter_name,unit,unit_name,wing
+M001,B001,electricity,Academic Electricity Meter,kWh,Main Meter Unit,
+M002,B001,water,Academic Water Meter,litres,Main Meter Unit,
+M003,B002,electricity,Hostel Electricity Meter,kWh,Main Meter Unit,
+M004,B002,water,Hostel Water Meter,litres,Main Meter Unit,
+M005,B001,electricity,Academic Room 01 Electricity,kWh,Academic Room 01,East
+M006,B001,water,Academic Room 01 Water,litres,Academic Room 01,East
+M007,B001,electricity,Academic Room 02 Electricity,kWh,Academic Room 02,East
+M008,B001,water,Academic Room 02 Water,litres,Academic Room 02,East
+M009,B001,electricity,Academic Room 03 Electricity,kWh,Academic Room 03,East
+M010,B001,water,Academic Room 03 Water,litres,Academic Room 03,East
+M011,B001,electricity,Academic Room 04 Electricity,kWh,Academic Room 04,East
+M012,B001,water,Academic Room 04 Water,litres,Academic Room 04,East
+M013,B001,electricity,Academic Room 05 Electricity,kWh,Academic Room 05,West
+M014,B001,water,Academic Room 05 Water,litres,Academic Room 05,West
+M015,B001,electricity,Academic Room 06 Electricity,kWh,Academic Room 06,West
+M016,B001,water,Academic Room 06 Water,litres,Academic Room 06,West
+M017,B001,electricity,Academic Room 07 Electricity,kWh,Academic Room 07,West
+M018,B001,water,Academic Room 07 Water,litres,Academic Room 07,West
+M019,B001,electricity,Academic Room 08 Electricity,kWh,Academic Room 08,West
+M020,B001,water,Academic Room 08 Water,litres,Academic Room 08,West
+M021,B002,electricity,Hostel Room 01 Electricity,kWh,Hostel Room 01,North
+M022,B002,water,Hostel Room 01 Water,litres,Hostel Room 01,North
+M023,B002,electricity,Hostel Room 02 Electricity,kWh,Hostel Room 02,North
+M024,B002,water,Hostel Room 02 Water,litres,Hostel Room 02,North
+M025,B002,electricity,Hostel Room 03 Electricity,kWh,Hostel Room 03,North
+M026,B002,water,Hostel Room 03 Water,litres,Hostel Room 03,North
+M027,B002,electricity,Hostel Room 04 Electricity,kWh,Hostel Room 04,North
+M028,B002,water,Hostel Room 04 Water,litres,Hostel Room 04,North
+M029,B002,electricity,Hostel Room 05 Electricity,kWh,Hostel Room 05,South
+M030,B002,water,Hostel Room 05 Water,litres,Hostel Room 05,South
+M031,B002,electricity,Hostel Room 06 Electricity,kWh,Hostel Room 06,South
+M032,B002,water,Hostel Room 06 Water,litres,Hostel Room 06,South
+M033,B002,electricity,Hostel Room 07 Electricity,kWh,Hostel Room 07,South
+M034,B002,water,Hostel Room 07 Water,litres,Hostel Room 07,South
+M035,B002,electricity,Hostel Room 08 Electricity,kWh,Hostel Room 08,South
+M036,B002,water,Hostel Room 08 Water,litres,Hostel Room 08,South

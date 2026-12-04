@@ -60,6 +60,8 @@ Open the local URL printed by Vite, usually `http://localhost:5173`. PowerShell 
 
 The frontend login, Buildings page, Readings page, Alerts page, Insights & Reports page, dashboard totals, and usage chart use the real backend. Start PostgreSQL and the API before signing in with an account created in the backend (for example, the seeded admin). The token is kept in browser session storage and checked again on refresh; logging out removes it. Refresh the dashboard after saving a reading to see updated totals, chart data, and any new alerts. The frontend client's default API address is `http://127.0.0.1:8000`; copy `frontend/.env.example` to `frontend/.env` if you need a different backend URL. Restart Vite after changing that file.
 
+The Dashboard usage graph now includes a 30-day daily heatmap for the selected resource. Empty heatmap cells mean there were no readings for that day. On **Insights & Reports**, admins and managers can set building electricity or water targets for an IST date range and see progress against stored readings.
+
 An admin can open **Users** in the website sidebar to create other admins, building managers, and residents. A manager can open the same page to create residents in their assigned building and see only those residents. Managers must be assigned a building; residents must be assigned a unit. The backend enforces these permissions on the account API endpoints.
 
 Admins and managers can also assign a meter to a new or existing resident from **Users**. Run `alembic upgrade head` after updating the project so PostgreSQL has the new meter assignment column. Assigned meters and readings are visible to that resident; an unassigned meter remains shared within its unit. Managers can only assign meters in their building.
@@ -67,3 +69,5 @@ Admins and managers can also assign a meter to a new or existing resident from *
 ## Import simulated readings
 
 P4's CSV readings can be imported through the API after starting PostgreSQL and the backend. Follow the commands and CSV mapping in [simulator/README.md](simulator/README.md). They are fake demo readings. Newly accepted readings run the anomaly rules and store alerts; an existing reading is not checked again. Run `alembic upgrade head` before starting the updated backend so the alerts table exists. You can inspect stored results at `GET /api/v1/alerts` in `/docs` or on the website Alerts page.
+
+The expanded simulator defines 36 meters and 12,096 hourly readings. Importing its CSVs through `simulator/send_readings.py` creates missing demo buildings, units, and meters, then uploads readings in 250-row batches. The [demo walkthrough](docs/demo-script.md) checks the meter count, heatmap, alerts, and a target.

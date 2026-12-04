@@ -14,6 +14,7 @@ from uuid import uuid4
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "sample_data"
 API_URL = "http://127.0.0.1:8000"
+UPLOAD_BATCH_SIZE = 250
 
 
 def api_request(path, *, token=None, payload=None, csv_data=None):
@@ -62,8 +63,11 @@ def ensure_item(token, list_path, create_path, fields, payload):
 
 def prepare_meters(token):
     building_rows = read_csv("buildings.csv", ("building_id", "building_name", "building_type"))
-    meter_rows = read_csv("meters.csv", ("meter_id", "building_id", "meter_type", "meter_name", "unit"))
-    unit_by_building = {}
+    meter_rows = read_csv(
+        "meters.csv",
+        ("meter_id", "building_id", "meter_type", "meter_name", "unit", "unit_name", "wing"),
+    )
+    floor_by_building = {}
 
     for row in building_rows:
         name = row["building_name"].strip()
@@ -76,18 +80,26 @@ def prepare_meters(token):
             "/api/v1/floors", {"label": "Simulation"},
             {"building_id": building["id"], "label": "Simulation"},
         )
-        unit = ensure_item(
-            token, f"/api/v1/units?{urlencode({'floor_id': floor['id']})}",
-            "/api/v1/units", {"name": "Main Meter Unit"},
-            {"floor_id": floor["id"], "name": "Main Meter Unit", "wing": None},
-        )
-        unit_by_building[row["building_id"]] = unit["id"]
+        floor_by_building[row["building_id"]] = floor["id"]
 
     meter_ids = {}
+    unit_ids = {}
     for row in meter_rows:
-        unit_id = unit_by_building.get(row["building_id"])
-        if unit_id is None:
+        floor_id = floor_by_building.get(row["building_id"])
+        if floor_id is None:
             raise ValueError(f"Unknown building ID in meters.csv: {row['building_id']}")
+        unit_name = row["unit_name"].strip()
+        if not unit_name:
+            raise ValueError(f"Missing unit name for {row['meter_id']}")
+        unit_key = (floor_id, unit_name)
+        if unit_key not in unit_ids:
+            unit = ensure_item(
+                token, f"/api/v1/units?{urlencode({'floor_id': floor_id})}",
+                "/api/v1/units", {"name": unit_name},
+                {"floor_id": floor_id, "name": unit_name, "wing": row["wing"].strip() or None},
+            )
+            unit_ids[unit_key] = unit["id"]
+        unit_id = unit_ids[unit_key]
         meter_type = row["meter_type"]
         if meter_type not in ("electricity", "water"):
             raise ValueError(f"Unknown meter type: {meter_type}")
@@ -122,6 +134,28 @@ def convert_readings(name, meter_ids):
     return output.getvalue().encode("utf-8")
 
 
+def upload_batches(csv_data, batch_size=UPLOAD_BATCH_SIZE):
+    """Keep each API request small enough for the CSV upload endpoint."""
+    reader = csv.DictReader(io.StringIO(csv_data.decode("utf-8")))
+    fieldnames = ("meter_id", "timestamp_utc", "value", "source")
+    batch = []
+    for row in reader:
+        batch.append(row)
+        if len(batch) == batch_size:
+            output = io.StringIO()
+            writer = csv.DictWriter(output, fieldnames=fieldnames, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(batch)
+            yield output.getvalue().encode("utf-8")
+            batch = []
+    if batch:
+        output = io.StringIO()
+        writer = csv.DictWriter(output, fieldnames=fieldnames, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(batch)
+        yield output.getvalue().encode("utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Send generated SparkWatch readings to the local API")
     parser.add_argument("--email", required=True, help="Email of an existing backend admin")
@@ -142,14 +176,17 @@ def main():
         for name in ("electricity_readings.csv", "water_readings.csv")
     }
     for name, csv_data in files.items():
-        result = api_request(
-            "/api/v1/readings/upload", token=token,
-            csv_data=csv_data,
-        )
-        print(f"{name}: {result['accepted']} accepted, {result['rejected']} rejected")
-        for error in result["errors"][:3]:
+        accepted = rejected = 0
+        sample_errors = []
+        for batch in upload_batches(csv_data):
+            result = api_request("/api/v1/readings/upload", token=token, csv_data=batch)
+            accepted += result["accepted"]
+            rejected += result["rejected"]
+            sample_errors.extend(result["errors"][: max(0, 3 - len(sample_errors))])
+        print(f"{name}: {accepted} accepted, {rejected} rejected")
+        for error in sample_errors:
             print(f"  line {error['line']}: {error['error']}")
-    print("Open or refresh the website Readings and Dashboard pages to see stored data.")
+    print("Open or refresh the website Dashboard, Readings, and Alerts pages.")
 
 
 if __name__ == "__main__":

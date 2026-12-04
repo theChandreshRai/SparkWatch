@@ -3,8 +3,8 @@ import { BarChart3, Leaf, Receipt, Sparkles } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { EmptyState, ErrorState } from '../components/StateFeedback.jsx'
 import {
-  estimateBill, getBuildings, getCarbonEstimate, getMeterForecast,
-  getMeters, getRuleInsights, getWingLeaderboard,
+  createTarget, estimateBill, getBuildings, getCarbonEstimate, getMeterForecast,
+  getMeters, getRuleInsights, getTargets, getWingLeaderboard,
 } from '../services/dataSource.js'
 import { formatNumber } from '../utils/formatters.js'
 
@@ -30,6 +30,9 @@ export default function ReportsPage() {
   const [billError, setBillError] = useState('')
   const [leaderboard, setLeaderboard] = useState(null)
   const [leaderboardError, setLeaderboardError] = useState('')
+  const [targets, setTargets] = useState([])
+  const [targetError, setTargetError] = useState('')
+  const [targetLoading, setTargetLoading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -60,6 +63,15 @@ export default function ReportsPage() {
       .catch((err) => { if (active) setLeaderboardError(err?.message || 'Unable to load rankings.') })
     return () => { active = false }
   }, [isStaff, selectedBuilding])
+
+  useEffect(() => {
+    if (!isStaff) return undefined
+    let active = true
+    getTargets()
+      .then((items) => { if (active) setTargets(items) })
+      .catch((err) => { if (active) setTargetError(err?.message || 'Unable to load targets.') })
+    return () => { active = false }
+  }, [isStaff])
 
   async function handleForecast(event) {
     event.preventDefault()
@@ -92,6 +104,29 @@ export default function ReportsPage() {
       }))
     } catch (err) {
       setBillError(err?.message || 'Unable to calculate this estimate.')
+    }
+  }
+
+  async function handleTarget(event) {
+    event.preventDefault()
+    const formElement = event.currentTarget
+    setTargetError('')
+    setTargetLoading(true)
+    const form = new FormData(formElement)
+    try {
+      const created = await createTarget({
+        building_id: Number(form.get('building_id')),
+        meter_type: form.get('meter_type'),
+        period_start: form.get('period_start'),
+        period_end: form.get('period_end'),
+        target_usage: Number(form.get('target_usage')),
+      })
+      setTargets((previous) => [created, ...previous])
+      formElement.reset()
+    } catch (err) {
+      setTargetError(err?.message || 'Unable to save target.')
+    } finally {
+      setTargetLoading(false)
     }
   }
 
@@ -190,6 +225,47 @@ export default function ReportsPage() {
           ))}</ul>
         </section>
       </div>
+
+      {isStaff ? (
+        <section className={card} aria-label="Savings targets">
+          <h2 className="text-base font-semibold text-ink">Savings targets</h2>
+          <p className="mt-1 text-xs text-ink-secondary">Set a building usage limit for an IST date range. Progress counts stored readings through now.</p>
+          {buildings.length ? (
+            <form onSubmit={handleTarget} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+              <label className="text-xs font-medium text-ink">Building
+                <select className={field} name="building_id">{buildings.map((building) => <option key={building.id} value={building.id}>{building.name}</option>)}</select>
+              </label>
+              <label className="text-xs font-medium text-ink">Resource
+                <select className={field} name="meter_type"><option value="electricity">Electricity</option><option value="water">Water</option></select>
+              </label>
+              <label className="text-xs font-medium text-ink">Start date
+                <input className={field} name="period_start" type="date" required />
+              </label>
+              <label className="text-xs font-medium text-ink">End date
+                <input className={field} name="period_end" type="date" required />
+              </label>
+              <label className="text-xs font-medium text-ink">Usage limit
+                <input className={field} name="target_usage" type="number" min="0.01" step="any" required />
+              </label>
+              <button className={`${button} self-end`} disabled={targetLoading} type="submit">{targetLoading ? 'Saving…' : 'Save target'}</button>
+            </form>
+          ) : null}
+          {targetError ? <p role="alert" className="mt-3 text-sm text-danger">{targetError}</p> : null}
+          {targets.length ? (
+            <div className="mt-5 grid gap-3 md:grid-cols-2">{targets.map((target) => {
+              const name = buildings.find((building) => building.id === target.building_id)?.name || `Building #${target.building_id}`
+              const unit = target.meter_type === 'water' ? 'litres' : 'kWh'
+              return <article key={target.id} className="rounded-xl border border-border bg-bg p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-medium text-ink">{name} · {target.meter_type}</h3><span className="text-xs text-ink-secondary">{target.status.replaceAll('_', ' ')}</span></div>
+                <p className="mt-1 text-xs text-ink-secondary">{target.period_start} to {target.period_end} (IST)</p>
+                <p className="mt-3 text-sm text-ink">{formatNumber(target.actual_usage, 2)} / {formatNumber(target.target_usage, 2)} {unit} · {formatNumber(target.progress_percent, 1)}%</p>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, target.progress_percent)}%` }} /></div>
+                {!target.reading_count ? <p className="mt-2 text-xs text-ink-secondary">No readings in this target period yet.</p> : null}
+              </article>
+            })}</div>
+          ) : !targetError ? <p className="mt-4 text-sm text-ink-secondary">No targets set yet.</p> : null}
+        </section>
+      ) : null}
 
       {isStaff ? (
         <section className={card} aria-label="Wing leaderboard">

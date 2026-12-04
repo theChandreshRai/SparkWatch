@@ -13,6 +13,7 @@ import { Zap, Droplets, BarChart3 } from 'lucide-react'
 import { getReadingsSeries } from '../services/dataSource.js'
 import { formatISTShort, formatNumber } from '../utils/formatters.js'
 import { EmptyState, ErrorState } from './StateFeedback.jsx'
+import DailyUsageHeatmap from './DailyUsageHeatmap.jsx'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler)
 
@@ -26,6 +27,7 @@ export default function UsageChart() {
   const [meterType, setMeterType] = useState('electricity')
   const [range, setRange] = useState('daily')
   const [series, setSeries] = useState({ points: [], unit: 'kWh' })
+  const [dailyPoints, setDailyPoints] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -33,11 +35,15 @@ export default function UsageChart() {
     setLoading(true)
     setError('')
     try {
-      const result = await getReadingsSeries(range, meterType)
+      const [result, monthly] = await Promise.all([
+        getReadingsSeries(range, meterType),
+        range === 'monthly' ? Promise.resolve(null) : getReadingsSeries('monthly', meterType),
+      ])
       setSeries({
         points: Array.isArray(result?.points) ? result.points : [],
         unit: result?.unit || (meterType === 'water' ? 'litres' : 'kWh'),
       })
+      setDailyPoints(Array.isArray((monthly || result)?.points) ? (monthly || result).points : [])
     } catch (err) {
       setError(err?.message || 'Unable to load usage trend.')
     } finally {
@@ -250,6 +256,7 @@ export default function UsageChart() {
           </div>
         )}
       </div>
+      {!loading && !error ? <DailyUsageHeatmap points={dailyPoints} meterType={meterType} unit={unit} /> : null}
     </section>
   )
 }

@@ -241,6 +241,24 @@ class RuleInsightsPublic(BaseModel):
     insights: list[RuleInsight]
 
 
+class TargetCreate(BaseModel):
+    building_id: int = Field(gt=0)
+    meter_type: Literal["electricity", "water"]
+    period_start: date
+    period_end: date
+    target_usage: float = Field(gt=0, allow_inf_nan=False)
+
+
+class TargetPublic(TargetCreate):
+    id: int
+    created_by: int
+    created_at: datetime
+    actual_usage: float
+    reading_count: int
+    progress_percent: float
+    status: Literal["no_data", "in_progress", "met", "exceeded"]
+
+
 class TimeseriesPoint(BaseModel):
     timestamp: datetime
     usage: float
