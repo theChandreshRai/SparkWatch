@@ -5,7 +5,7 @@ import io
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile
 from pydantic import AwareDatetime, ValidationError
 from sqlalchemy import desc, or_, select
 from sqlalchemy.orm import Session
@@ -15,6 +15,7 @@ from app.models import Floor, Meter, Reading, Unit, User
 from app.schemas import ReadingCreate, ReadingPublic, UploadResult
 from app.security import current_user, require_meter, resolve_scope
 from app.services.ingestion import DuplicateReading, MeterUnavailable, ingest_reading
+from app.services.alert_email import queue_high_alert_emails
 
 router = APIRouter(prefix="/api/v1/readings", tags=["readings"])
 CSV_COLUMNS = {"meter_id", "timestamp_utc", "value", "source"}
@@ -37,12 +38,16 @@ def reading_data(row: Reading) -> dict:
 @router.post("", response_model=ReadingPublic, status_code=201)
 def create_reading(
     data: ReadingCreate,
+    background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     user: User = Depends(current_user),
 ):
     require_meter(session, user, data.meter_id)
     try:
-        return reading_data(ingest_reading(session, data))
+        events: list[dict] = []
+        result = ingest_reading(session, data, events)
+        queue_high_alert_emails(background_tasks, session, events)
+        return reading_data(result)
     except MeterUnavailable as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except DuplicateReading as exc:
@@ -87,6 +92,7 @@ def list_readings(
 
 @router.post("/upload", response_model=UploadResult)
 async def upload_readings(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     session: Session = Depends(get_session),
     user: User = Depends(current_user),
@@ -112,14 +118,16 @@ async def upload_readings(
 
     accepted = 0
     errors: list[dict[str, int | str]] = []
+    events: list[dict] = []
     for line, row in enumerate(reader, start=2):
         try:
             if None in row or any(value is None for value in row.values()):
                 raise ValueError("CSV row has the wrong number of columns")
             data = ReadingCreate.model_validate(row)
             require_meter(session, user, data.meter_id)
-            ingest_reading(session, data)
+            ingest_reading(session, data, events)
             accepted += 1
         except (ValidationError, ValueError, MeterUnavailable, DuplicateReading, HTTPException) as exc:
             errors.append({"line": line, "error": str(exc)})
+    queue_high_alert_emails(background_tasks, session, events)
     return {"accepted": accepted, "rejected": len(errors), "errors": errors}

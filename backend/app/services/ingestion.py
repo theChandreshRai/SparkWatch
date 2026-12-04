@@ -40,7 +40,9 @@ def anomaly_input(reading: Reading, meter_type: str) -> dict:
     }
 
 
-def ingest_reading(session: Session, data: ReadingCreate) -> Reading:
+def ingest_reading(
+    session: Session, data: ReadingCreate, alert_events: list[dict] | None = None
+) -> Reading:
     meter = session.get(Meter, data.meter_id)
     if meter is None or not meter.active:
         raise MeterUnavailable("Active meter not found")
@@ -52,6 +54,7 @@ def ingest_reading(session: Session, data: ReadingCreate) -> Reading:
         source=data.source,
     )
     session.add(reading)
+    emitted = []
     try:
         session.flush()
         prior = session.scalars(
@@ -82,9 +85,19 @@ def ingest_reading(session: Session, data: ReadingCreate) -> Reading:
                         message=anomaly["message"],
                     )
                 )
+                if severity == "high":
+                    emitted.append({
+                        "meter_id": meter.id,
+                        "meter_type": meter.meter_type,
+                        "timestamp_utc": reading.timestamp_utc,
+                        "value": reading.value,
+                        "rule": anomaly["rule"],
+                    })
         session.commit()
     except IntegrityError as exc:
         session.rollback()
         raise DuplicateReading("Reading already exists for this meter and time") from exc
     session.refresh(reading)
+    if alert_events is not None:
+        alert_events.extend(emitted)
     return reading
