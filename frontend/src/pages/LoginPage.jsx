@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AlertCircle, Eye, EyeOff, LogIn, Zap, Droplets, Bell } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
+import ThemePicker from '../components/ThemePicker.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 function ContourPattern() {
@@ -101,7 +102,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg lg:flex-row">
+    <div className="relative flex min-h-screen flex-col bg-bg lg:flex-row">
+      <div className="absolute right-4 top-4 z-30 sm:right-8"><ThemePicker /></div>
       {/* Left Brand Panel */}
       <aside className="relative flex flex-col justify-between overflow-hidden bg-brand px-6 py-8 text-white sm:px-10 sm:py-10 lg:w-1/2 lg:px-14 lg:py-14">
         <ContourPattern />

@@ -1,5 +1,6 @@
-import { Menu, LogOut, ShieldCheck, UserCheck, Home, Palette } from 'lucide-react'
-import { THEMES, useTheme } from '../context/ThemeContext.jsx'
+import { Menu, LogOut, ShieldCheck, UserCheck, Home } from 'lucide-react'
+import ThemePicker from '../components/ThemePicker.jsx'
+import NotificationBell from '../components/NotificationBell.jsx'
 
 const ROLE_BADGE_MAP = {
   admin: {
@@ -20,7 +21,6 @@ const ROLE_BADGE_MAP = {
 }
 
 export default function Navbar({ title, user, onOpenMenu, onLogout }) {
-  const { theme, changeTheme } = useTheme()
   const roleKey = user?.role || 'resident'
   const badge = ROLE_BADGE_MAP[roleKey] || ROLE_BADGE_MAP.resident
   const RoleIcon = badge.icon
@@ -37,24 +37,14 @@ export default function Navbar({ title, user, onOpenMenu, onLogout }) {
           >
             <Menu className="h-5 w-5" strokeWidth={1.75} />
           </button>
+          <NotificationBell />
           <h1 className="truncate text-lg font-semibold tracking-tight text-ink sm:text-xl">
             {title || 'SparkWatch'}
           </h1>
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
-          <label className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-2 py-1.5 text-sm text-ink-secondary" title="Color theme">
-            <Palette className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="sr-only">Color theme</span>
-            <select
-              value={theme}
-              onChange={(event) => changeTheme(event.target.value)}
-              aria-label="Color theme"
-              className="max-w-20 bg-transparent text-sm text-ink"
-            >
-              {THEMES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
-          </label>
+          <ThemePicker />
           {user ? (
             <div className="flex items-center gap-2.5">
               <span className="hidden text-sm font-medium text-ink sm:inline">

@@ -127,6 +127,17 @@ export async function getAlerts() {
   return labelAlerts(alerts, meters)
 }
 
+export async function getActiveAlerts() {
+  const [fresh, acknowledged, meters] = await Promise.all([
+    apiRequest('/api/v1/alerts?status=new&limit=100'),
+    apiRequest('/api/v1/alerts?status=acknowledged&limit=100'),
+    apiRequest('/api/v1/meters'),
+  ])
+  return labelAlerts([...fresh, ...acknowledged], meters).sort((a, b) => (
+    new Date(b.reading_timestamp_utc || b.created_at) - new Date(a.reading_timestamp_utc || a.created_at)
+  ))
+}
+
 export function updateAlertStatus(alertId, status) {
   return apiRequest(`/api/v1/alerts/${alertId}/status`, {
     method: 'PATCH', body: { status },
