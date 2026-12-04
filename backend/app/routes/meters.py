@@ -1,15 +1,18 @@
-"""Meter inventory."""
+"""Meter inventory and latest-reading freshness."""
+
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_session
-from app.models import Floor, Meter, Unit, User
+from app.models import Floor, Meter, Reading, Unit, User
 from app.schemas import MeterAssignment, MeterCreate, MeterPublic
 from app.security import current_user, require_admin, require_building, resolve_scope
 
 router = APIRouter(prefix="/api/v1/meters", tags=["meters"])
+RECENT_WINDOW = timedelta(hours=2)
 
 
 @router.get("", response_model=list[MeterPublic])
@@ -28,7 +31,33 @@ def list_meters(
         statement = statement.where(
             or_(Meter.assigned_user_id.is_(None), Meter.assigned_user_id == user.id)
         )
-    return session.scalars(statement.order_by(Meter.id)).all()
+    meters = session.scalars(statement.order_by(Meter.id)).all()
+    if not meters:
+        return []
+    now = datetime.now(timezone.utc)
+    latest = dict(session.execute(
+        select(Reading.meter_id, func.max(Reading.timestamp_utc))
+        .where(Reading.meter_id.in_([meter.id for meter in meters]))
+        .where(Reading.timestamp_utc <= now)
+        .group_by(Reading.meter_id)
+    ).all())
+    result = []
+    for meter in meters:
+        timestamp = latest.get(meter.id)
+        if timestamp is not None and timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        status = (
+            "inactive" if not meter.active else
+            "no_data" if timestamp is None else
+            "recent" if now - timestamp <= RECENT_WINDOW else "stale"
+        )
+        result.append({
+            "id": meter.id, "unit_id": meter.unit_id, "meter_type": meter.meter_type,
+            "label": meter.label, "active": meter.active,
+            "assigned_user_id": meter.assigned_user_id,
+            "last_reading_utc": timestamp, "reporting_status": status,
+        })
+    return result
 
 
 @router.post("", response_model=MeterPublic, status_code=201)

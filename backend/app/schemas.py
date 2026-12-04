@@ -87,6 +87,8 @@ class MeterPublic(BaseModel):
     label: str
     active: bool
     assigned_user_id: int | None
+    last_reading_utc: datetime | None = None
+    reporting_status: Literal["recent", "stale", "no_data", "inactive"] = "no_data"
 
 
 class MeterAssignment(BaseModel):

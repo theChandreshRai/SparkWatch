@@ -27,7 +27,7 @@ export async function getDashboardSummary() {
     electricity14DayAverage: averages.electricity_readings ? averages.electricity_kwh_per_day : null,
     water14DayAverage: averages.water_readings ? averages.water_litres_per_day : null,
     activeAlertsCount: summary.active_alerts,
-    activeMetersCount: meters.filter((meter) => meter.active).length,
+    reportingMetersCount: meters.filter((meter) => meter.reporting_status === 'recent').length,
     totalMetersCount: summary.meter_count,
     latestAlerts: labelAlerts(alerts, meters),
   }

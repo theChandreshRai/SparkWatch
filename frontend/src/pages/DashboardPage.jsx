@@ -33,7 +33,7 @@ export default function DashboardPage() {
   }, [loadSummary])
 
   const latestAlerts = Array.isArray(summary?.latestAlerts) ? summary.latestAlerts.slice(0, 3) : []
-  const activeMeters = summary?.activeMetersCount ?? 0
+  const reportingMeters = summary?.reportingMetersCount ?? 0
   const totalMeters = summary?.totalMetersCount ?? 0
   const averageScope = user?.role === 'resident' ? 'Last' : user?.role === 'manager' ? 'Building' : 'Campus'
 
@@ -76,11 +76,11 @@ export default function DashboardPage() {
             loading={loading}
           />
           <StatCard
-            title="Meters Online"
-            value={loading ? null : `${activeMeters} / ${totalMeters}`}
+            title="Meters Reporting"
+            value={loading ? null : `${reportingMeters} / ${totalMeters}`}
             icon={Gauge}
             accent="brand"
-            subtitle="Active across campus buildings"
+            subtitle="Latest reading within 2 hours"
             loading={loading}
           />
         </section>
