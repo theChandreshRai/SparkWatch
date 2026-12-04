@@ -25,6 +25,7 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 | GET / POST | `/api/v1/floors` | List or create floors |
 | GET / POST | `/api/v1/units` | List or create units |
 | GET / POST | `/api/v1/meters` | List or create meters |
+| GET | `/api/v1/reports/readings.csv` | Download scoped readings for an IST date range |
 | PATCH | `/api/v1/meters/{meter_id}/assignment` | Admin or manager assigns/unassigns a resident |
 | GET / POST | `/api/v1/readings` | Filter history or enter one reading |
 | POST | `/api/v1/readings/upload` | Import a CSV file |
@@ -55,6 +56,8 @@ Response: `{"access_token":"...","token_type":"bearer"}`. Do not put a token in 
 Create a building with `{"name":"Demo Hostel"}`. Use its returned `id` to create a floor with `{"building_id":1,"label":"Ground"}`. Use that floor's ID to create a unit with `{"floor_id":1,"name":"Room 101","wing":"A"}`. Use the unit's ID to create a meter with `{"unit_id":1,"meter_type":"electricity","label":"Room 101 electricity"}`. IDs shown here are examples; use the IDs returned by your own database.
 
 To assign a meter to a resident in the same unit, send `{"user_id": 2}` to `PATCH /api/v1/meters/1/assignment`. Send `{"user_id": null}` to remove the assignment. A meter can be assigned to one resident at a time; a resident can have multiple meters. Managers can only change meters in their assigned building. Existing unassigned meters continue to be shared with residents of their unit.
+
+`GET /api/v1/meters` also returns `last_reading_utc` and `reporting_status`. A meter is `recent` when its latest non-future reading is within two hours, `stale` when older, `no_data` when it has no readings, or `inactive` when disabled. This is a freshness indicator, not a physical connection test. The dashboard's **Meters Reporting** count uses `recent` meters.
 
 ### Example: reading
 
@@ -90,6 +93,8 @@ Each new manual, CSV, or simulator reading runs the anomaly rules. A detected an
 
 For the demo, electricity above **12 kWh per interval** triggers `threshold_exceeded`, which includes the simulator's 15 kWh spike. This is a demonstration setting, not a calibrated campus threshold. P2's rolling Z-score, nighttime usage, and persistent water-flow rules also run. Stored rolling Z-score alerts require at least 12 earlier readings and flag upward changes only; downward changes remain available in P2's analytics function but are not stored as consumption alerts. A new rolling alert is medium severity for a Z-score from 3 up to 5 and high severity for 5 or more. Other demo rules remain high severity. Existing alert severity is not retroactively changed. The simulator's ten 25-litre readings exceed the persistent-flow threshold of 20 litres and trigger a possible-leak alert. Alerts are generated for newly accepted readings; existing readings are not backfilled.
 
+High alerts from newly accepted readings in the past 24 hours can be emailed to staff. Add `SMTP_HOST`, `SMTP_FROM`, and optionally `SMTP_PORT` (default 587), `SMTP_USERNAME`, and `SMTP_PASSWORD` to `backend/.env`, then restart Uvicorn. The server uses STARTTLS. Admins receive alerts from all buildings; managers receive alerts from their assigned building. Multiple rules from the same reading and multiple high alerts in one CSV request are grouped into one email per recipient. Historic imports and medium alerts do not send email. Without SMTP settings, alerts are still saved and shown on the website, but no email is sent. SMTP delivery errors are logged and do not undo stored readings. Use a provider-specific app password if your mail provider requires one; never commit credentials.
+
 ### Dashboard
 
 `GET /api/v1/dashboard/summary` accepts optional `building_id`, `from`, and `to`. It returns `electricity_kwh`, `water_litres`, `meter_count`, and `active_alerts`. The alert count includes all visible alerts with `status=new` or `status=acknowledged`; it is not limited by the reading date filters.
@@ -97,6 +102,10 @@ For the demo, electricity above **12 kWh per interval** triggers `threshold_exce
 `GET /api/v1/dashboard/daily-average` uses the 14 complete Asia/Kolkata calendar days before today. It sums interval readings in the caller's scope and divides each resource total by 14, including days with no readings as zero usage. Admins see all buildings, managers their assigned building, and residents permitted meters in their unit. The response includes `electricity_readings` and `water_readings` so the website can distinguish an actual zero average from no data; it shows "no readings" if a resource has none in the window. The endpoint returns the inclusive `period_start` and exclusive `period_end_exclusive` boundaries.
 
 `GET /api/v1/dashboard/timeseries` requires `meter_type=electricity` or `meter_type=water`. It also accepts optional `building_id`, `interval=hour|day|week|month`, `from`, and `to`. Each point has `timestamp` and `usage`. Buckets use Asia/Kolkata calendar boundaries, then return their timestamps in UTC. The frontend requests hourly buckets for the last 24 hours and daily buckets for its 7- and 30-day views.
+
+### Report export
+
+`GET /api/v1/reports/readings.csv?from_date=2026-12-01&to_date=2026-12-30` downloads stored interval readings for inclusive IST calendar dates. The range may cover at most 90 days. Optional `building_id` and `meter_type=electricity|water` filters use normal role permissions. The CSV includes reading time in IST, building, unit, wing, meter, value, unit of measure, and source. User-supplied names are escaped to prevent spreadsheet formula execution. On **Insights & Reports**, preview totals for the same selected dates, download the detailed CSV, or use the browser's **Print / Save PDF** button for a summary report. The PDF summary is not a row-by-row export.
 
 ### Forecast
 

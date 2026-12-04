@@ -150,6 +150,22 @@ export function getRuleInsights() {
   return apiRequest('/api/v1/insights/rules?period_days=7')
 }
 
+export function getReportSummary(params) {
+  return apiRequest(`/api/v1/dashboard/summary?${new URLSearchParams(params)}`)
+}
+
+export async function downloadReadingsCsv(params) {
+  const csv = await apiRequest(`/api/v1/reports/readings.csv?${new URLSearchParams(params)}`, { responseType: 'text' })
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `sparkwatch-readings-${params.from_date}-${params.to_date}.csv`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export function getWingLeaderboard(buildingId) {
   const params = new URLSearchParams({ building_id: buildingId })
   return apiRequest(`/api/v1/sustainability/leaderboard?${params}`)
