@@ -31,6 +31,7 @@ Base URL for local development: `http://127.0.0.1:8000`. Interactive documentati
 | GET | `/api/v1/alerts` | List detected alerts within the caller's scope |
 | GET | `/api/v1/dashboard/summary` | Electricity, water, meter, alert totals |
 | GET | `/api/v1/dashboard/timeseries` | UTC day, week, or month chart points |
+| GET | `/api/v1/insights/forecast` | Forecast one permitted meter's daily usage |
 
 ### Example: login
 
@@ -88,8 +89,14 @@ For the demo, electricity above **12 kWh per interval** triggers `threshold_exce
 
 `GET /api/v1/dashboard/timeseries` requires `meter_type=electricity` or `meter_type=water`. It also accepts optional `building_id`, `interval=hour|day|week|month`, `from`, and `to`. Each point has `timestamp` and `usage`. Buckets use Asia/Kolkata calendar boundaries, then return their timestamps in UTC. The frontend requests hourly buckets for the last 24 hours and daily buckets for its 7- and 30-day views.
 
+### Forecast
+
+`GET /api/v1/insights/forecast?meter_id=1&horizon_days=7` uses the caller's normal meter permissions. `horizon_days` defaults to 7 and accepts 1–30. The backend adds stored interval readings into daily totals using Asia/Kolkata dates, then calls P2's weekday-average forecast. The response names the meter, unit (`kWh` or `litres`), first and last history dates, number of history days, method, and dated predictions. The prediction dates start after the **last recorded day**, which may be in the past if readings are old. When too few matching weekdays are available, the method uses the overall average. A meter without readings returns `422`.
+
+This is a simple estimate from demo or manually entered data, not a guarantee of future consumption. The website has no forecast screen yet.
+
 ## Current limits
 
-The API does not yet calculate forecasts, bills, carbon scores, or savings targets. A local development database should not be exposed on the internet as a production service.
+The API does not yet calculate bills, carbon scores, or savings targets. A local development database should not be exposed on the internet as a production service.
 
 The frontend login, inventory, readings, alerts, dashboard totals, and usage chart use the real API. The website requests the 100 newest alerts for its Alerts page and the 3 newest for the dashboard; the dashboard count includes every visible new alert. The simulator's sample CSV uses labels such as `M001` and a `scenario` column, while this upload endpoint requires a numeric database meter ID and a `source` column. `simulator/send_readings.py` maps the labels, sets `source=simulator`, and uploads the converted rows through this API. The original CSV files are not directly interchangeable with the upload format.

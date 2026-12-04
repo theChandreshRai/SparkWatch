@@ -32,6 +32,8 @@ Open `http://127.0.0.1:8000/docs`. Use `POST /api/v1/auth/login` with the admin 
 
 Create a building, floor, unit, and meter in that order. Then post a reading using the meter's ID. `GET /api/v1/dashboard/summary` and `/timeseries` show usage totals and chart points. The [API contract](docs/api-contract.md) has request examples and role rules.
 
+`GET /api/v1/insights/forecast?meter_id=1&horizon_days=7` estimates daily usage from that meter's stored readings. Use a meter ID from your own database. The estimate starts after its last recorded day; the website forecast view is still planned.
+
 ## Backend tests
 
 ```powershell

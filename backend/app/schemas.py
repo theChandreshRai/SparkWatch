@@ -1,6 +1,6 @@
 """Shapes of API requests and responses."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
@@ -132,6 +132,24 @@ class DashboardSummary(BaseModel):
     water_litres: float
     meter_count: int
     active_alerts: int
+
+
+class ForecastPoint(BaseModel):
+    date: date
+    usage: float
+    method: str
+
+
+class ForecastPublic(BaseModel):
+    meter_id: int
+    meter_type: Literal["electricity", "water"]
+    unit: Literal["kWh", "litres"]
+    history_start: date
+    history_end: date
+    history_days: int
+    forecast_days: int
+    method: str
+    forecasts: list[ForecastPoint]
 
 
 class TimeseriesPoint(BaseModel):
