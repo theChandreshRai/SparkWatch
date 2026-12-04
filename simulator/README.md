@@ -23,7 +23,7 @@ cd backend
 
 Replace the email with your local backend admin email. The script asks for the password without displaying it. It signs in to `http://127.0.0.1:8000`, creates or reuses the demo buildings, floors, units, and meters, and imports both CSV reading files through the same API used by manual entry. It prints the mapping from labels such as `M001` to database meter IDs, followed by accepted and rejected row counts.
 
-Open or refresh the website **Buildings** and **Readings** pages. The **Dashboard** monthly chart shows the supplied historical readings. Today's cards remain zero unless readings from today have been imported or entered. The alerts page is still mock data until anomaly detection is connected.
+Open or refresh the website **Buildings**, **Readings**, and **Alerts** pages. The **Dashboard** monthly chart shows the supplied historical readings. Today's cards remain zero unless readings from today have been imported or entered. Newly accepted readings run anomaly detection; readings stored before alert integration are not checked again.
 
 You may regenerate readings ending near the current time before importing:
 
@@ -38,6 +38,6 @@ This regenerates the tracked `sample_data/electricity_readings.csv` and `sample_
 
 `sample_data/buildings.csv` maps labels `B001` and `B002` to building names. `sample_data/meters.csv` maps labels `M001`–`M004` to a building, meter type, and meter name. The import script creates one `Simulation` floor and one `Main Meter Unit` per building, then creates the listed meters there.
 
-The generated readings files use `meter_id,timestamp_utc,value,scenario`. The backend upload expects `meter_id,timestamp_utc,value,source` with a numeric meter ID. The import script translates the label to the numeric ID, sets `source=simulator`, and drops the descriptive `scenario` column. Scenarios will be inferred from the readings when anomaly detection is connected later.
+The generated readings files use `meter_id,timestamp_utc,value,scenario`. The backend upload expects `meter_id,timestamp_utc,value,source` with a numeric meter ID. The import script translates the label to the numeric ID, sets `source=simulator`, and drops the descriptive `scenario` column. Anomaly detection uses the numeric readings rather than trusting the scenario label. The 15 kWh electricity spike exceeds the current 12 kWh demo threshold. The labelled 8-litre constant-flow example is below the current 20-litre persistent-flow threshold and does not create a leak alert as written.
 
 Running the import again against the same database and timestamps is safe: duplicate meter and timestamp pairs are rejected and counted. No password or API token is written to a file.
