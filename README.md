@@ -73,3 +73,12 @@ Admins and managers can also assign a meter to a new or existing resident from *
 P4's CSV readings can be imported through the API after starting PostgreSQL and the backend. Follow the commands and CSV mapping in [simulator/README.md](simulator/README.md). They are fake demo readings. Newly accepted readings run the anomaly rules and store alerts; an existing reading is not checked again. Run `alembic upgrade head` before starting the updated backend so the alerts table exists. You can inspect stored results at `GET /api/v1/alerts` in `/docs` or on the website Alerts page.
 
 The expanded simulator defines 36 meters and 25,920 hourly readings over 30 days. Importing its CSVs through `simulator/send_readings.py` creates missing demo buildings, units, and meters, then uploads readings in 250-row batches. The [demo walkthrough](docs/demo-script.md) checks the meter count, heatmap, alerts, and a target.
+
+To generate a fresh 30-day demo and import it, keep PostgreSQL and the backend running. In a separate PowerShell terminal at the `SparkWatch` repository root, run these commands **in order**:
+
+```powershell
+.\backend\.venv\Scripts\python.exe .\simulator\generate_readings.py
+.\backend\.venv\Scripts\python.exe .\simulator\send_readings.py --email admin@example.local
+```
+
+Replace the email with your local **admin** email; the sender prompts for its password. The generator rewrites the tracked `sample_data/electricity_readings.csv` and `sample_data/water_readings.csv`, so review those changes before committing. The sender reuses existing demo meters and rejects readings already stored for the same meter and timestamp; accepted rows are the new ones. Refresh the website after import. **Meters Reporting** counts meters whose latest reading is within two hours, so run the simulator shortly before demonstrating that card. The generated hourly data ends at the previous whole hour, and rerunning it in the same hour may produce only duplicate latest readings. See [simulator/README.md](simulator/README.md) for the CSV mapping and details.
