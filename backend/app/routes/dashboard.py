@@ -88,7 +88,7 @@ def summary(
         .join(Meter, Alert.meter_id == Meter.id)
         .join(Unit, Meter.unit_id == Unit.id)
         .join(Floor, Unit.floor_id == Floor.id)
-        .where(Alert.status == "new")
+        .where(Alert.status.in_(("new", "acknowledged")))
     )
     if building_id is not None:
         alert_query = alert_query.where(Floor.building_id == building_id)

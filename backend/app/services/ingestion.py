@@ -69,12 +69,16 @@ def ingest_reading(session: Session, data: ReadingCreate) -> Reading:
             if anomaly["reading_id"] == reading.id:
                 if anomaly["rule"] == "rolling_zscore" and anomaly["z_score"] <= 0:
                     continue
+                # Moderate relative spikes need review; very large spikes are urgent.
+                severity = anomaly["severity"]
+                if anomaly["rule"] == "rolling_zscore" and anomaly["z_score"] < 5:
+                    severity = "medium"
                 session.add(
                     Alert(
                         meter_id=meter.id,
                         reading_id=reading.id,
                         rule=anomaly["rule"],
-                        severity=anomaly["severity"],
+                        severity=severity,
                         message=anomaly["message"],
                     )
                 )

@@ -124,6 +124,12 @@ export async function getAlerts() {
   return labelAlerts(alerts, meters)
 }
 
+export function updateAlertStatus(alertId, status) {
+  return apiRequest(`/api/v1/alerts/${alertId}/status`, {
+    method: 'PATCH', body: { status },
+  })
+}
+
 export function getMeterForecast(meterId, days = 7) {
   const params = new URLSearchParams({ meter_id: meterId, horizon_days: days })
   return apiRequest(`/api/v1/insights/forecast?${params}`)

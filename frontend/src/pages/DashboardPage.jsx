@@ -67,7 +67,7 @@ export default function DashboardPage() {
             value={loading ? null : summary?.activeAlertsCount ?? 0}
             icon={AlertTriangle}
             accent="danger"
-            subtitle="New anomaly alerts across visible meters"
+            subtitle="New and acknowledged alerts across visible meters"
             loading={loading}
           />
           <StatCard

@@ -128,6 +128,10 @@ class AlertPublic(BaseModel):
     status: Literal["new", "acknowledged", "resolved"]
 
 
+class AlertStatusUpdate(BaseModel):
+    status: Literal["acknowledged", "resolved"]
+
+
 class DashboardSummary(BaseModel):
     electricity_kwh: float
     water_litres: float
