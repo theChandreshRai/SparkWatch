@@ -47,6 +47,42 @@
   --color-danger-tint: #341d1d;
 }
 
+.theme-ocean {
+  --color-bg: #edf6fa;
+  --color-surface: #ffffff;
+  --color-border: #cfe1e9;
+  --color-text-primary: #173544;
+  --color-text-secondary: #4b6471;
+  --color-brand: #176f91;
+  --color-brand-hover: #125674;
+  --color-brand-tint: #dceff6;
+  --color-electricity: #b9832b;
+  --color-electricity-tint: #faf0dc;
+  --color-water: #2d80ae;
+  --color-water-tint: #e0f1fa;
+  --color-success-tint: #e0f2ed;
+  --color-warning-tint: #fdf0df;
+  --color-danger-tint: #fbe9e8;
+}
+
+.theme-sunset {
+  --color-bg: #fff6ee;
+  --color-surface: #fffdfa;
+  --color-border: #ead9cb;
+  --color-text-primary: #402d28;
+  --color-text-secondary: #705b52;
+  --color-brand: #a04c43;
+  --color-brand-hover: #823e37;
+  --color-brand-tint: #fae5dd;
+  --color-electricity: #bd7c28;
+  --color-electricity-tint: #f9ecd4;
+  --color-water: #397e9c;
+  --color-water-tint: #e4f1f5;
+  --color-success-tint: #e7f3e8;
+  --color-warning-tint: #fbebd9;
+  --color-danger-tint: #fae7e4;
+}
+
 @layer base {
   body {
     font-family: 'DM Sans', system-ui, -apple-system, sans-serif;

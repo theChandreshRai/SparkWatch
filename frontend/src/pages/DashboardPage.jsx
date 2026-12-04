@@ -35,7 +35,7 @@ export default function DashboardPage() {
   const latestAlerts = Array.isArray(summary?.latestAlerts) ? summary.latestAlerts.slice(0, 3) : []
   const activeMeters = summary?.activeMetersCount ?? 0
   const totalMeters = summary?.totalMetersCount ?? 0
-  const averageScope = user?.role === 'resident' ? 'Your meters' : user?.role === 'manager' ? 'Building' : 'Campus'
+  const averageScope = user?.role === 'resident' ? 'Last' : user?.role === 'manager' ? 'Building' : 'Campus'
 
   return (
     <div className="space-y-6">

@@ -14,6 +14,7 @@ import { getReadingsSeries } from '../services/dataSource.js'
 import { formatISTShort, formatNumber } from '../utils/formatters.js'
 import { EmptyState, ErrorState } from './StateFeedback.jsx'
 import DailyUsageHeatmap from './DailyUsageHeatmap.jsx'
+import { useTheme } from '../context/ThemeContext.jsx'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler)
 
@@ -24,6 +25,7 @@ const RANGES = [
 ]
 
 export default function UsageChart() {
+  const { theme } = useTheme()
   const [meterType, setMeterType] = useState('electricity')
   const [range, setRange] = useState('daily')
   const [series, setSeries] = useState({ points: [], unit: 'kWh' })
@@ -56,8 +58,13 @@ export default function UsageChart() {
   }, [loadSeries])
 
   const isElectricity = meterType === 'electricity'
-  const lineColor = isElectricity ? '#E0A23A' : '#3E8EBF'
-  const fillColor = isElectricity ? 'rgba(224, 162, 58, 0.14)' : 'rgba(62, 142, 191, 0.14)'
+  const themeColors = getComputedStyle(document.documentElement)
+  const lineColor = themeColors.getPropertyValue(isElectricity ? '--color-electricity' : '--color-water').trim()
+  const fillColor = `${lineColor}24`
+  const axisColor = themeColors.getPropertyValue('--color-text-secondary').trim()
+  const gridColor = themeColors.getPropertyValue('--color-border').trim()
+  const tooltipBackground = themeColors.getPropertyValue('--color-text-primary').trim()
+  const tooltipText = themeColors.getPropertyValue('--color-surface').trim()
   const unit = series.unit || (isElectricity ? 'kWh' : 'litres')
 
   const chartData = useMemo(() => {
@@ -96,9 +103,9 @@ export default function UsageChart() {
           display: false,
         },
         tooltip: {
-          backgroundColor: '#1C2B2D',
-          titleColor: '#F6F7F4',
-          bodyColor: '#F6F7F4',
+          backgroundColor: tooltipBackground,
+          titleColor: tooltipText,
+          bodyColor: tooltipText,
           padding: 10,
           cornerRadius: 8,
           callbacks: {
@@ -115,7 +122,7 @@ export default function UsageChart() {
             display: false,
           },
           ticks: {
-            color: '#5E6B6B',
+            color: axisColor,
             maxRotation: 0,
             autoSkip: true,
             maxTicksLimit: range === 'daily' ? 8 : 7,
@@ -124,29 +131,29 @@ export default function UsageChart() {
           title: {
             display: true,
             text: range === 'daily' ? 'Time (IST)' : 'Date (IST)',
-            color: '#5E6B6B',
+            color: axisColor,
             font: { size: 11, weight: '500' },
           },
         },
         y: {
           beginAtZero: true,
           grid: {
-            color: 'rgba(228, 231, 224, 0.7)',
+            color: gridColor,
           },
           ticks: {
-            color: '#5E6B6B',
+            color: axisColor,
             font: { size: 11 },
           },
           title: {
             display: true,
             text: unit,
-            color: '#5E6B6B',
+            color: axisColor,
             font: { size: 11, weight: '500' },
           },
         },
       },
     }),
-    [unit, range, isElectricity],
+    [unit, range, isElectricity, theme, axisColor, gridColor, tooltipBackground, tooltipText],
   )
 
   const hasPoints = (series?.points?.length || 0) > 0
