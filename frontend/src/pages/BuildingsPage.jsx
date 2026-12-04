@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Building2, ChevronDown, ChevronRight, Layers, DoorOpen, Zap, Droplets } from 'lucide-react'
-import { getBuildings, getMeters } from '../services/dataSource.js'
-import { getUnitForMeterType } from '../utils/formatters.js'
+import { getBuildings, getBuildingMeters } from '../services/dataSource.js'
+import { formatISTDateTime, getUnitForMeterType } from '../utils/formatters.js'
 import { EmptyState, ErrorState } from '../components/StateFeedback.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
+import InventoryForms from '../components/InventoryForms.jsx'
 
 function MeterChip({ meter }) {
   const isWater = meter?.meter_type === 'water'
   const isActive = meter?.active !== false
   const unit = getUnitForMeterType(meter?.meter_type)
   const Icon = isWater ? Droplets : Zap
+  const status = meter?.reporting_status || (isActive ? 'no_data' : 'inactive')
+  const statusLabel = { recent: 'Reporting', stale: 'Stale', no_data: 'No readings', inactive: 'Inactive' }[status]
+  const statusClass = { recent: 'bg-success-tint text-success', stale: 'bg-warning-tint text-warning', no_data: 'bg-surface text-ink-secondary', inactive: 'bg-surface text-ink-secondary' }[status]
 
   const chipClasses = !isActive
     ? 'border-border bg-bg text-ink-secondary'
@@ -30,27 +35,25 @@ function MeterChip({ meter }) {
       <span>
         {meter?.label || (isWater ? 'Water' : 'Electricity')} ({unit})
       </span>
-      {!isActive ? (
-        <span className="ml-0.5 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary">
-          Inactive
-        </span>
-      ) : null}
+      <span className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${statusClass}`}>{statusLabel}</span>
+      {meter?.last_reading_utc ? <span className="text-[10px] font-normal text-ink-secondary">Last: {formatISTDateTime(meter.last_reading_utc)}</span> : null}
     </span>
   )
 }
 
 export default function BuildingsPage() {
+  const { user } = useAuth()
   const [buildings, setBuildings] = useState([])
   const [meters, setMeters] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [collapsed, setCollapsed] = useState({})
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
+  const loadData = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true)
     setError('')
     try {
-      const [buildingList, meterList] = await Promise.all([getBuildings(), getMeters()])
+      const [buildingList, meterList] = await Promise.all([getBuildings(), getBuildingMeters()])
       setBuildings(Array.isArray(buildingList) ? buildingList : [])
       setMeters(Array.isArray(meterList) ? meterList : [])
     } catch (err) {
@@ -108,21 +111,26 @@ export default function BuildingsPage() {
 
   if (buildings.length === 0) {
     return (
-      <EmptyState
-        icon={Building2}
-        title="No buildings configured"
-        message="Campus buildings, floors, and meters will appear here once added."
-      />
+      <div className="space-y-4">
+        {user?.role === 'admin' ? <InventoryForms buildings={buildings} onCreated={() => loadData(false)} /> : null}
+        <EmptyState
+          icon={Building2}
+          title="No buildings configured"
+          message="Campus buildings, floors, and meters will appear here once added."
+        />
+      </div>
     )
   }
 
   return (
     <div className="space-y-4">
+      {user?.role === 'admin' ? <InventoryForms buildings={buildings} onCreated={() => loadData(false)} /> : null}
       <div className="rounded-2xl border border-border bg-surface px-5 py-4 shadow-card">
         <h2 className="text-base font-semibold text-ink">Campus Hierarchy</h2>
         <p className="mt-0.5 text-xs text-ink-secondary">
           Expand buildings, floors, and units to inspect electricity (amber), water (aqua), and
-          inactive (grey) meters.
+          each meter's reporting status and last reading. Reporting means a reading arrived within 2 hours;
+          stale means it has been longer. Inactive is an admin setting.
         </p>
       </div>
 

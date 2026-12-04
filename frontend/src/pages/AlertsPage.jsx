@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Bell, FilterX } from 'lucide-react'
-import { getAlerts } from '../services/dataSource.js'
+import { getAlerts, updateAlertStatus } from '../services/dataSource.js'
+import { useAuth } from '../context/AuthContext.jsx'
 import { formatISTDateTime } from '../utils/formatters.js'
 import { AlertStatusBadge, SeverityBadge } from '../components/Badges.jsx'
 import { EmptyState, ErrorState } from '../components/StateFeedback.jsx'
 
 const RULE_LABELS = {
-  spike: 'Spike',
+  threshold_exceeded: 'High usage',
+  rolling_zscore: 'Unusual change',
   night_usage: 'Night usage',
-  leak: 'Water leak',
-  threshold: 'Threshold',
-  ml_anomaly: 'ML anomaly',
+  possible_water_leak: 'Possible water leak',
 }
 
 function formatRule(rule) {
@@ -18,11 +18,15 @@ function formatRule(rule) {
 }
 
 export default function AlertsPage() {
+  const { user } = useAuth()
+  const isStaff = user?.role === 'admin' || user?.role === 'manager'
   const [alerts, setAlerts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [severityFilter, setSeverityFilter] = useState('all')
+  const [updatingId, setUpdatingId] = useState(null)
+  const [actionError, setActionError] = useState('')
 
   const loadAlerts = useCallback(async () => {
     setLoading(true)
@@ -50,6 +54,36 @@ export default function AlertsPage() {
   }, [alerts, statusFilter, severityFilter])
 
   const hasFilters = statusFilter !== 'all' || severityFilter !== 'all'
+
+  async function changeStatus(alert) {
+    const nextStatus = alert.status === 'new' ? 'acknowledged' : 'resolved'
+    setUpdatingId(alert.id)
+    setActionError('')
+    try {
+      const updated = await updateAlertStatus(alert.id, nextStatus)
+      setAlerts((current) => current.map((item) => (
+        item.id === alert.id ? { ...item, ...updated } : item
+      )))
+    } catch (err) {
+      setActionError(err?.message || 'Unable to update alert.')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  function actionButton(alert) {
+    if (!isStaff || alert.status === 'resolved') return null
+    return (
+      <button
+        type="button"
+        onClick={() => changeStatus(alert)}
+        disabled={updatingId === alert.id}
+        className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-brand-hover hover:bg-brand-tint disabled:opacity-50"
+      >
+        {updatingId === alert.id ? 'Saving...' : alert.status === 'new' ? 'Acknowledge' : 'Resolve'}
+      </button>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -121,6 +155,7 @@ export default function AlertsPage() {
         aria-label="Campus alerts list"
         className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6"
       >
+        {actionError ? <p role="alert" className="mb-4 text-sm text-danger">{actionError}</p> : null}
         {loading ? (
           <div className="space-y-3" aria-busy="true">
             {[1, 2, 3, 4].map((row) => (
@@ -165,8 +200,9 @@ export default function AlertsPage() {
                     <span className="rounded-md bg-surface px-2 py-0.5 font-medium text-ink">
                       {formatRule(alert.rule)}
                     </span>
-                    <span>{formatISTDateTime(alert.created_at)}</span>
+                    <span title={`Saved ${formatISTDateTime(alert.created_at)}`}>{formatISTDateTime(alert.reading_timestamp_utc || alert.created_at)}</span>
                   </div>
+                  {isStaff && alert.status !== 'resolved' ? <div className="mt-3">{actionButton(alert)}</div> : null}
                 </article>
               ))}
             </div>
@@ -180,8 +216,9 @@ export default function AlertsPage() {
                     <th className="py-3 pr-4">Rule</th>
                     <th className="py-3 pr-4">Meter</th>
                     <th className="py-3 pr-4">Message</th>
-                    <th className="py-3 pr-4">Time (IST)</th>
+                    <th className="py-3 pr-4">Reading time (IST)</th>
                     <th className="py-3">Status</th>
+                    {isStaff ? <th className="py-3">Action</th> : null}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -202,11 +239,12 @@ export default function AlertsPage() {
                         {alert.message || '—'}
                       </td>
                       <td className="py-3.5 pr-4 whitespace-nowrap text-xs text-ink-secondary">
-                        {formatISTDateTime(alert.created_at)}
+                        <span title={`Saved ${formatISTDateTime(alert.created_at)}`}>{formatISTDateTime(alert.reading_timestamp_utc || alert.created_at)}</span>
                       </td>
                       <td className="py-3.5 whitespace-nowrap">
                         <AlertStatusBadge status={alert.status} />
                       </td>
+                      {isStaff ? <td className="py-3.5 whitespace-nowrap">{actionButton(alert)}</td> : null}
                     </tr>
                   ))}
                 </tbody>

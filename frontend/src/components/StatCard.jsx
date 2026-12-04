@@ -24,6 +24,7 @@ export default function StatCard({
   title,
   value,
   unit,
+  comparison,
   icon: Icon,
   accent = 'brand',
   subtitle,
@@ -64,12 +65,15 @@ export default function StatCard({
         ) : null}
       </div>
 
-      <div className="mt-3 flex items-baseline gap-1.5">
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
         <span className="text-2xl font-semibold tracking-tight text-ink tabular-nums">
           {displayValue}
         </span>
         {unit ? (
           <span className="text-sm font-medium text-ink-secondary">{unit}</span>
+        ) : null}
+        {comparison ? (
+          <span className="text-xs text-ink-secondary">({comparison})</span>
         ) : null}
       </div>
 

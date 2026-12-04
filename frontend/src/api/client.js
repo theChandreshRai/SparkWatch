@@ -11,7 +11,7 @@ export function setAccessToken(token) {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { body, headers = {}, ...rest } = options;
+  const { body, headers = {}, responseType = "json", ...rest } = options;
   const isForm = body instanceof FormData;
   const token = getAccessToken();
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -24,7 +24,11 @@ export async function apiRequest(path, options = {}) {
     ...(body === undefined ? {} : { body: isForm ? body : JSON.stringify(body) }),
   });
 
-  const data = await response.json().catch(() => null);
+  const data = response.ok && responseType === "text"
+    ? await response.text()
+    : response.ok && responseType === "blob"
+      ? await response.blob()
+      : await response.json().catch(() => null);
   if (!response.ok) {
     const detail = data?.detail;
     const message = typeof detail === "string" ? detail : `Request failed (${response.status})`;

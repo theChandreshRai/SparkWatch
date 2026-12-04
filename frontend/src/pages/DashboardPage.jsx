@@ -7,8 +7,10 @@ import { SeverityBadge } from '../components/Badges.jsx'
 import { EmptyState, ErrorState } from '../components/StateFeedback.jsx'
 import { getDashboardSummary } from '../services/dataSource.js'
 import { formatISTDateTime, formatNumber } from '../utils/formatters.js'
+import { useAuth } from '../context/AuthContext.jsx'
 
 export default function DashboardPage() {
+  const { user } = useAuth()
   const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -31,8 +33,9 @@ export default function DashboardPage() {
   }, [loadSummary])
 
   const latestAlerts = Array.isArray(summary?.latestAlerts) ? summary.latestAlerts.slice(0, 3) : []
-  const activeMeters = summary?.activeMetersCount ?? 0
+  const reportingMeters = summary?.reportingMetersCount ?? 0
   const totalMeters = summary?.totalMetersCount ?? 0
+  const averageScope = user?.role === 'resident' ? 'Last' : user?.role === 'manager' ? 'Building' : 'Campus'
 
   return (
     <div className="space-y-6">
@@ -48,6 +51,7 @@ export default function DashboardPage() {
             title="Electricity Today"
             value={loading ? null : formatNumber(summary?.electricityTodayKwh ?? 0, 1)}
             unit="kWh"
+            comparison={`${averageScope} 14-day avg: ${summary?.electricity14DayAverage == null ? 'no readings' : `${formatNumber(summary.electricity14DayAverage, 1)} kWh/day`}`}
             icon={Zap}
             accent="electricity"
             subtitle="Interval usage since 00:00 IST"
@@ -57,6 +61,7 @@ export default function DashboardPage() {
             title="Water Today"
             value={loading ? null : formatNumber(summary?.waterTodayLitres ?? 0, 0)}
             unit="litres"
+            comparison={`${averageScope} 14-day avg: ${summary?.water14DayAverage == null ? 'no readings' : `${formatNumber(summary.water14DayAverage, 1)} litres/day`}`}
             icon={Droplets}
             accent="water"
             subtitle="Interval usage since 00:00 IST"
@@ -65,18 +70,17 @@ export default function DashboardPage() {
           <StatCard
             title="Active Alerts"
             value={loading ? null : summary?.activeAlertsCount ?? 0}
-            unit="new"
             icon={AlertTriangle}
             accent="danger"
-            subtitle="Unacknowledged anomalies"
+            subtitle="New and acknowledged alerts across visible meters"
             loading={loading}
           />
           <StatCard
-            title="Meters Online"
-            value={loading ? null : `${activeMeters} / ${totalMeters}`}
+            title="Meters Reporting"
+            value={loading ? null : `${reportingMeters} / ${totalMeters}`}
             icon={Gauge}
             accent="brand"
-            subtitle="Active across campus buildings"
+            subtitle="Latest reading within 2 hours"
             loading={loading}
           />
         </section>
@@ -122,8 +126,8 @@ export default function DashboardPage() {
             ) : latestAlerts.length === 0 ? (
               <EmptyState
                 icon={Bell}
-                title="No alerts right now"
-                message="All monitored meters are operating within expected limits."
+                title="No alerts yet"
+                message="Newly reported readings will appear here if an anomaly rule flags them."
               />
             ) : (
               <ul className="space-y-3">
@@ -135,7 +139,7 @@ export default function DashboardPage() {
                     <div className="flex items-center justify-between gap-2">
                       <SeverityBadge severity={alert.severity} />
                       <span className="text-[11px] text-ink-secondary">
-                        {formatISTDateTime(alert.created_at)}
+                        {formatISTDateTime(alert.reading_timestamp_utc || alert.created_at)}
                       </span>
                     </div>
                     <p className="mt-2 text-xs font-medium text-ink">

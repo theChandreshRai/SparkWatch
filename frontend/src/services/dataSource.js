@@ -1,203 +1,207 @@
-/**
- * Single data adapter for SparkWatch.
- *
- * Pages and components MUST ONLY call these exported functions and NEVER import
- * files from `src/mocks/` directly. When the backend API wrapper and auth provider
- * are ready, replace the bodies of these functions with real API calls without
- * changing any UI component.
- */
+/** API backed data adapter shared by SparkWatch pages. */
 
-import usersMock from '../mocks/users.json'
-import buildingsMock from '../mocks/buildings.json'
-import metersMock from '../mocks/meters.json'
-import alertsMock from '../mocks/alerts.json'
-import { initialReadings } from '../mocks/readings.js'
 import { getISTDateKey } from '../utils/formatters.js'
+import { apiRequest } from '../api/client.js'
 
-const MOCK_DELAY_MS = 400
-
-// In-memory state for the mock session and newly entered readings (no token storage)
-let currentUser = null
-let readingsStore = [...initialReadings]
-const alertsStore = [...alertsMock]
-
-function delay(ms = MOCK_DELAY_MS) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+function labelAlerts(alerts, meters) {
+  const meterById = new Map(meters.map((meter) => [meter.id, meter]))
+  return alerts.map((alert) => ({
+    ...alert,
+    meter_label: meterById.get(alert.meter_id)?.label || `Meter #${alert.meter_id}`,
+  }))
 }
 
 export async function getDashboardSummary() {
-  await delay()
-
-  const meters = metersMock || []
-  const meterById = new Map(meters.map((m) => [m.id, m]))
-  const todayIST = getISTDateKey('2026-12-02T12:00:00.000Z')
-
-  let electricityTodayKwh = 0
-  let waterTodayLitres = 0
-
-  readingsStore.forEach((r) => {
-    if (getISTDateKey(r.timestamp_utc) !== todayIST) return
-    const meter = meterById.get(r.meter_id)
-    if (!meter) return
-    if (meter.meter_type === 'electricity') {
-      electricityTodayKwh += Number(r.value) || 0
-    } else if (meter.meter_type === 'water') {
-      waterTodayLitres += Number(r.value) || 0
-    }
-  })
-
-  const activeAlertsCount = alertsStore.filter((a) => a.status === 'new').length
-  const activeMetersCount = meters.filter((m) => m.active).length
+  const todayStartUtc = new Date(`${getISTDateKey()}T00:00:00+05:30`).toISOString()
+  const nowUtc = new Date().toISOString()
+  const [summary, averages, meters, alerts] = await Promise.all([
+    apiRequest(`/api/v1/dashboard/summary?from=${encodeURIComponent(todayStartUtc)}&to=${encodeURIComponent(nowUtc)}`),
+    apiRequest('/api/v1/dashboard/daily-average'),
+    apiRequest('/api/v1/meters'),
+    apiRequest('/api/v1/alerts?limit=3'),
+  ])
 
   return {
-    electricityTodayKwh: Number(electricityTodayKwh.toFixed(1)),
-    waterTodayLitres: Math.round(waterTodayLitres),
-    activeAlertsCount,
-    activeMetersCount,
-    totalMetersCount: meters.length,
-    latestAlerts: alertsStore.slice(0, 3),
+    electricityTodayKwh: summary.electricity_kwh,
+    waterTodayLitres: summary.water_litres,
+    electricity14DayAverage: averages.electricity_readings ? averages.electricity_kwh_per_day : null,
+    water14DayAverage: averages.water_readings ? averages.water_litres_per_day : null,
+    activeAlertsCount: summary.active_alerts,
+    reportingMetersCount: meters.filter((meter) => meter.reporting_status === 'recent').length,
+    totalMetersCount: summary.meter_count,
+    latestAlerts: labelAlerts(alerts, meters),
   }
 }
 
-export async function getReadingsSeries(meterId = 'all', range = 'daily', meterType = 'electricity') {
-  await delay()
-
-  const meters = metersMock || []
-  const matchingMeters =
-    meterId && meterId !== 'all'
-      ? meters.filter((m) => m.id === meterId)
-      : meters.filter((m) => m.meter_type === meterType)
-
-  const meterIds = new Set(matchingMeters.map((m) => m.id))
-  const relevant = readingsStore
-    .filter((r) => meterIds.has(r.meter_id))
-    .sort((a, b) => Date.parse(a.timestamp_utc) - Date.parse(b.timestamp_utc))
-
-  if (relevant.length === 0) {
-    return { labels: [], values: [], unit: meterType === 'water' ? 'litres' : 'kWh' }
+export async function getReadingsSeries(range = 'daily', meterType = 'electricity') {
+  const from = range === 'daily'
+    ? new Date(Date.now() - 24 * 60 * 60 * 1000)
+    : new Date(`${getISTDateKey()}T00:00:00+05:30`)
+  if (range !== 'daily') {
+    from.setUTCDate(from.getUTCDate() - (range === 'monthly' ? 29 : 6))
   }
-
-  const anchorMs = Date.parse(relevant[relevant.length - 1].timestamp_utc)
-
-  if (range === 'daily') {
-    const cutoff = anchorMs - 24 * 3600 * 1000
-    const buckets = new Map()
-
-    relevant
-      .filter((r) => Date.parse(r.timestamp_utc) > cutoff)
-      .forEach((r) => {
-        const hourKey = r.timestamp_utc.slice(0, 13) + ':00:00.000Z'
-        buckets.set(hourKey, (buckets.get(hourKey) || 0) + (Number(r.value) || 0))
-      })
-
-    const points = Array.from(buckets.entries()).map(([ts, val]) => ({
-      timestamp_utc: ts,
-      value: Number(val.toFixed(2)),
-    }))
-
-    return {
-      points,
-      unit: meterType === 'water' ? 'litres' : 'kWh',
-    }
-  }
-
-  // Weekly or Monthly: aggregate by IST calendar day
-  const daysBack = range === 'monthly' ? 30 : 7
-  const cutoff = anchorMs - daysBack * 24 * 3600 * 1000
-  const dayBuckets = new Map()
-
-  relevant
-    .filter((r) => Date.parse(r.timestamp_utc) >= cutoff)
-    .forEach((r) => {
-      const dayKey = getISTDateKey(r.timestamp_utc)
-      dayBuckets.set(dayKey, (dayBuckets.get(dayKey) || 0) + (Number(r.value) || 0))
-    })
-
-  const points = Array.from(dayBuckets.entries()).map(([dayKey, val]) => ({
-    timestamp_utc: `${dayKey}T06:30:00.000Z`,
-    value: Number(val.toFixed(2)),
-  }))
+  const fromUtc = from.toISOString()
+  const toUtc = new Date().toISOString()
+  const interval = range === 'daily' ? 'hour' : 'day'
+  const params = new URLSearchParams({ meter_type: meterType, interval, from: fromUtc, to: toUtc })
+  const points = await apiRequest(`/api/v1/dashboard/timeseries?${params}`)
 
   return {
-    points,
+    points: points.map((point) => ({ timestamp_utc: point.timestamp, value: point.usage })),
     unit: meterType === 'water' ? 'litres' : 'kWh',
   }
 }
 
 export async function getMeters() {
-  await delay()
-  return [...(metersMock || [])]
+  const [meters, units, floors, buildings] = await Promise.all([
+    apiRequest('/api/v1/meters'),
+    apiRequest('/api/v1/units'),
+    apiRequest('/api/v1/floors'),
+    apiRequest('/api/v1/buildings'),
+  ])
+  const unitById = new Map(units.map((unit) => [unit.id, unit]))
+  const floorById = new Map(floors.map((floor) => [floor.id, floor]))
+  const buildingById = new Map(buildings.map((building) => [building.id, building]))
+
+  return meters.map((meter) => {
+    const unit = unitById.get(meter.unit_id)
+    const floor = floorById.get(unit?.floor_id)
+    const building = buildingById.get(floor?.building_id)
+    return {
+      ...meter,
+      unit_name: unit?.name || 'Unit',
+      building_name: building?.name || 'Building',
+    }
+  })
 }
 
-export async function getRecentReadings(limit = 20) {
-  await delay()
-  const meterById = new Map((metersMock || []).map((m) => [m.id, m]))
-  return [...readingsStore]
-    .sort((a, b) => Date.parse(b.timestamp_utc) - Date.parse(a.timestamp_utc))
-    .slice(0, limit)
-    .map((r) => ({
-      ...r,
-      meter: meterById.get(r.meter_id) || null,
-    }))
+export function getRecentReadings(limit = 20) {
+  return apiRequest(`/api/v1/readings?order=desc&limit=${limit}`)
 }
 
-export async function createReading(payload) {
-  await delay()
-
-  if (!payload || !payload.meter_id || payload.value === undefined || payload.value === null) {
-    throw new Error('Meter, reading value, and timestamp are required.')
-  }
-
-  const numericValue = Number(payload.value)
-  if (Number.isNaN(numericValue) || numericValue < 0) {
-    throw new Error('Reading value must be a number greater than or equal to 0.')
-  }
-
-  const created = {
-    id: `r-${Date.now()}`,
-    meter_id: payload.meter_id,
-    timestamp_utc: payload.timestamp_utc || new Date().toISOString(),
-    value: numericValue,
-    source: payload.source || 'manual',
-  }
-
-  readingsStore = [created, ...readingsStore]
-  return created
+export function createReading(payload) {
+  return apiRequest('/api/v1/readings', { method: 'POST', body: payload })
 }
 
 export async function getBuildings() {
-  await delay()
-  return [...(buildingsMock || [])]
+  const [buildings, floors, units] = await Promise.all([
+    apiRequest('/api/v1/buildings'),
+    apiRequest('/api/v1/floors'),
+    apiRequest('/api/v1/units'),
+  ])
+
+  return buildings.map((building) => ({
+    ...building,
+    floors: floors
+      .filter((floor) => floor.building_id === building.id)
+      .map((floor) => ({
+        ...floor,
+        units: units.filter((unit) => unit.floor_id === floor.id),
+      })),
+  }))
+}
+
+export function getBuildingMeters() {
+  return apiRequest('/api/v1/meters')
+}
+
+export function getUsers() {
+  return apiRequest('/api/v1/users')
+}
+
+export function createUser(payload) {
+  return apiRequest('/api/v1/users', { method: 'POST', body: payload })
+}
+
+export function assignMeter(meterId, userId) {
+  return apiRequest(`/api/v1/meters/${meterId}/assignment`, {
+    method: 'PATCH', body: { user_id: userId },
+  })
 }
 
 export async function getAlerts() {
-  await delay()
-  return [...alertsStore].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+  const [alerts, meters] = await Promise.all([
+    apiRequest('/api/v1/alerts?limit=100'),
+    apiRequest('/api/v1/meters'),
+  ])
+  return labelAlerts(alerts, meters)
 }
 
-export async function login(email, password) {
-  await delay()
-
-  const normalized = (email || '').trim().toLowerCase()
-  if (!normalized || !password) {
-    throw new Error('Please enter both email and password.')
-  }
-
-  const matched = usersMock.find((u) => u.email.toLowerCase() === normalized)
-  if (!matched || password.length < 4) {
-    throw new Error('Invalid email or password. Try one of the demo accounts.')
-  }
-
-  currentUser = { ...matched }
-  return currentUser
+export async function getActiveAlerts() {
+  const [fresh, acknowledged, meters] = await Promise.all([
+    apiRequest('/api/v1/alerts?status=new&limit=100'),
+    apiRequest('/api/v1/alerts?status=acknowledged&limit=100'),
+    apiRequest('/api/v1/meters'),
+  ])
+  return labelAlerts([...fresh, ...acknowledged], meters).sort((a, b) => (
+    new Date(b.reading_timestamp_utc || b.created_at) - new Date(a.reading_timestamp_utc || a.created_at)
+  ))
 }
 
-export async function logout() {
-  await delay(200)
-  currentUser = null
-  return true
+export function updateAlertStatus(alertId, status) {
+  return apiRequest(`/api/v1/alerts/${alertId}/status`, {
+    method: 'PATCH', body: { status },
+  })
 }
 
-export async function getCurrentUser() {
-  return currentUser ? { ...currentUser } : null
+export function getMeterForecast(meterId, days = 7) {
+  const params = new URLSearchParams({ meter_id: meterId, horizon_days: days })
+  return apiRequest(`/api/v1/insights/forecast?${params}`)
+}
+
+export function estimateBill(payload) {
+  return apiRequest('/api/v1/insights/bill-estimate', { method: 'POST', body: payload })
+}
+
+export function getCarbonEstimate() {
+  return apiRequest('/api/v1/sustainability/carbon')
+}
+
+export function getRuleInsights() {
+  return apiRequest('/api/v1/insights/rules?period_days=7')
+}
+
+export function getAIRecommendations(payload) {
+  return apiRequest('/api/v1/insights/recommendations', { method: 'POST', body: payload })
+}
+
+export function getReportSummary(params) {
+  return apiRequest(`/api/v1/dashboard/summary?${new URLSearchParams(params)}`)
+}
+
+export async function downloadReadingsCsv(params) {
+  const csv = await apiRequest(`/api/v1/reports/readings.csv?${new URLSearchParams(params)}`, { responseType: 'text' })
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `sparkwatch-readings-${params.from_date}-${params.to_date}.csv`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export async function downloadSummaryPdf(params) {
+  const pdf = await apiRequest(`/api/v1/reports/summary.pdf?${new URLSearchParams(params)}`, { responseType: 'blob' })
+  const url = URL.createObjectURL(pdf)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `sparkwatch-usage-${params.from_date}-${params.to_date}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function getWingLeaderboard(buildingId) {
+  const params = new URLSearchParams({ building_id: buildingId })
+  return apiRequest(`/api/v1/sustainability/leaderboard?${params}`)
+}
+
+export function getTargets() {
+  return apiRequest('/api/v1/targets')
+}
+
+export function createTarget(payload) {
+  return apiRequest('/api/v1/targets', { method: 'POST', body: payload })
 }

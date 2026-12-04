@@ -122,14 +122,16 @@ def resolve_scope(
 
 def require_meter(session: Session, user: User, meter_id: int) -> None:
     scope = session.execute(
-        select(Meter.unit_id, Floor.building_id)
+        select(Meter.unit_id, Meter.assigned_user_id, Floor.building_id)
         .join(Unit, Meter.unit_id == Unit.id)
         .join(Floor, Unit.floor_id == Floor.id)
         .where(Meter.id == meter_id)
     ).one_or_none()
     if scope is None:
         raise HTTPException(status_code=404, detail="Meter not found")
-    unit_id, building_id = scope
+    unit_id, assigned_user_id, building_id = scope
     require_building(session, user, building_id)
-    if user.role == "resident" and user.unit_id != unit_id:
+    if user.role == "resident" and (
+        user.unit_id != unit_id or assigned_user_id not in (None, user.id)
+    ):
         raise HTTPException(status_code=403, detail="Meter access denied")

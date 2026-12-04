@@ -54,9 +54,12 @@ export default function ReadingsPage() {
       setMeters(safeMeters)
       setReadings(Array.isArray(recentList) ? recentList : [])
 
-      if (safeMeters.length > 0) {
-        setMeterId((prev) => prev || safeMeters[0].id)
-      }
+      const activeMeters = safeMeters.filter((meter) => meter.active)
+      setMeterId((prev) =>
+        activeMeters.some((meter) => String(meter.id) === prev)
+          ? prev
+          : activeMeters.length > 0 ? String(activeMeters[0].id) : '',
+      )
     } catch (err) {
       setLoadError(err?.message || 'Unable to load meters and readings.')
     } finally {
@@ -69,7 +72,7 @@ export default function ReadingsPage() {
   }, [loadData])
 
   const selectedMeter = useMemo(
-    () => meters.find((m) => m.id === meterId) || null,
+    () => meters.find((m) => String(m.id) === meterId) || null,
     [meters, meterId],
   )
   const unit = getUnitForMeterType(selectedMeter?.meter_type)
@@ -115,7 +118,7 @@ export default function ReadingsPage() {
     setSubmitting(true)
     try {
       await createReading({
-        meter_id: meterId,
+        meter_id: Number(meterId),
         value: numericValue,
         timestamp_utc: parsedUtc.toISOString(),
         source: 'manual',
@@ -193,14 +196,14 @@ export default function ReadingsPage() {
                     setFormError('')
                     setSuccessMessage('')
                   }}
-                  disabled={meters.length === 0 || submitting}
+                  disabled={!meterId || submitting}
                   className="mt-1.5 w-full rounded-xl border border-border bg-bg px-3 py-2.5 text-sm text-ink transition-colors duration-150 focus:border-brand focus:bg-surface"
                 >
                   {meters.length === 0 ? (
                     <option value="">No meters available</option>
                   ) : (
                     meters.map((m) => (
-                      <option key={m.id} value={m.id}>
+                      <option key={m.id} value={m.id} disabled={!m.active}>
                         {formatMeterOption(m)}
                       </option>
                     ))
@@ -275,7 +278,7 @@ export default function ReadingsPage() {
             <div className="flex justify-end">
               <button
                 type="submit"
-                disabled={submitting || meters.length === 0}
+                disabled={submitting || !meterId}
                 className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

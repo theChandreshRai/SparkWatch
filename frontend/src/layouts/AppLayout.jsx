@@ -9,6 +9,8 @@ const ROUTE_TITLES = {
   '/readings': 'Readings',
   '/buildings': 'Buildings',
   '/alerts': 'Alerts',
+  '/reports': 'Insights & Reports',
+  '/users': 'Manage Users',
 }
 
 export default function AppLayout() {
@@ -26,7 +28,7 @@ export default function AppLayout() {
 
   return (
     <div className="flex min-h-screen bg-bg text-ink">
-      <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
+      <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} user={user} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Navbar

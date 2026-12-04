@@ -1,4 +1,6 @@
 import { Menu, LogOut, ShieldCheck, UserCheck, Home } from 'lucide-react'
+import ThemePicker from '../components/ThemePicker.jsx'
+import NotificationBell from '../components/NotificationBell.jsx'
 
 const ROLE_BADGE_MAP = {
   admin: {
@@ -35,12 +37,14 @@ export default function Navbar({ title, user, onOpenMenu, onLogout }) {
           >
             <Menu className="h-5 w-5" strokeWidth={1.75} />
           </button>
+          <NotificationBell />
           <h1 className="truncate text-lg font-semibold tracking-tight text-ink sm:text-xl">
             {title || 'SparkWatch'}
           </h1>
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
+          <ThemePicker />
           {user ? (
             <div className="flex items-center gap-2.5">
               <span className="hidden text-sm font-medium text-ink sm:inline">
