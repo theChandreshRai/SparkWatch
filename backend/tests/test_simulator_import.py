@@ -23,14 +23,14 @@ def test_generated_readings_map_to_backend_upload_format():
     rows = list(reader)
 
     assert reader.fieldnames == ["meter_id", "timestamp_utc", "value", "source"]
-    assert len(rows) == 6048
+    assert len(rows) == 12960
     assert len({row["meter_id"] for row in rows}) == 18
     assert {row["source"] for row in rows} == {"simulator"}
     assert len([row for row in rows if row["value"] == "15.0"]) == 1
 
     batches = list(send_readings.upload_batches(data))
-    assert len(batches) == 25
-    assert sum(len(list(csv.DictReader(io.StringIO(batch.decode("utf-8"))))) for batch in batches) == 6048
+    assert len(batches) == 52
+    assert sum(len(list(csv.DictReader(io.StringIO(batch.decode("utf-8"))))) for batch in batches) == 12960
 
 
 def test_unknown_simulator_meter_is_rejected():

@@ -32,11 +32,11 @@ cd ..
 .\backend\.venv\Scripts\python.exe simulator\generate_readings.py
 ```
 
-This regenerates the tracked `sample_data/electricity_readings.csv` and `sample_data/water_readings.csv` files, ending close to the current hour. Review those changes before your next commit; the import command itself does not edit them. Each file contains 6,048 readings, for 12,096 total.
+This regenerates the tracked `sample_data/electricity_readings.csv` and `sample_data/water_readings.csv` files, ending close to the current hour. Review those changes before your next commit; the import command itself does not edit them. Each file contains 12,960 readings, for 25,920 total. Run this before importing whenever you want the latest 30 days in the heatmap.
 
 ## CSV mapping
 
-`sample_data/buildings.csv` maps labels `B001` and `B002` to building names. `sample_data/meters.csv` maps `M001`–`M036` to 36 meters: 18 electricity and 18 water. The first four keep their existing `Main Meter Unit` mapping; the others use named rooms and wings. The import script creates or reuses the two buildings, their `Simulation` floors, the units, and all 36 meters. It uploads 14 days of hourly readings in batches of 250 rows, so each CSV request stays small.
+`sample_data/buildings.csv` maps labels `B001` and `B002` to building names. `sample_data/meters.csv` maps `M001`–`M036` to 36 meters: 18 electricity and 18 water. The first four keep their existing `Main Meter Unit` mapping; the others use named rooms and wings. The import script creates or reuses the two buildings, their `Simulation` floors, the units, and all 36 meters. It uploads 30 days of hourly readings in batches of 250 rows, so each CSV request stays small.
 
 The generated readings files use `meter_id,timestamp_utc,value,scenario`. The backend upload expects `meter_id,timestamp_utc,value,source` with a numeric meter ID. The import script translates the label to the numeric ID, sets `source=simulator`, and drops the descriptive `scenario` column. Anomaly detection uses the numeric readings rather than trusting the scenario label. The 15 kWh electricity spike on `M005` exceeds the current 12 kWh demo threshold. Ten consecutive 25-litre readings on `M022` exceed the current persistent-flow threshold of 20 litres and should produce a possible-leak alert once imported in chronological order.
 

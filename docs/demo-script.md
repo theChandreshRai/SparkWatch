@@ -17,11 +17,11 @@ cd backend
 .\.venv\Scripts\python.exe ..\simulator\send_readings.py --email admin@example.local
 ```
 
-Replace the email with your admin email. The script prompts for the password without displaying it. It creates or reuses the 36 demo meters and uploads 12,096 readings in batches. Earlier timestamps already in your database are reported as rejected duplicates; new meters and their readings should still import. This may take several minutes.
+Replace the email with your admin email. The script prompts for the password without displaying it. It creates or reuses the 36 demo meters and uploads 25,920 readings in batches. Earlier timestamps already in your database are reported as rejected duplicates; new timestamps should still import. This may take several minutes. Regenerate the CSVs first if you want the 30 days to end near the current time.
 
 ## Show the result
 
-1. Refresh **Dashboard**. **Meters Online** should show at least `36 / 36` if all demo meters are active; a database with additional meters may show a larger count. Choose **Monthly** on the usage graph. The daily heatmap below it should have filled tiles for the imported days. Switch between Electricity and Water; both the graph and heatmap should change.
+1. Refresh **Dashboard**. **Meters Reporting** shows meters that sent a reading within the last two hours; **Buildings** shows each meter's last reading and stale status. Choose **Monthly** on the usage graph. The daily heatmap below it should have filled tiles for the imported days. Switch between Electricity and Water; both the graph and heatmap should change.
 2. Open **Alerts**. Show the high-usage alert for the 15 kWh spike on `M005` and the possible-water-leak alert from ten consecutive 25-litre readings on `M022`.
 3. Open **Readings** and find recent simulator readings. In `/docs`, authorize and run `GET /api/v1/dashboard/summary` to show the stored totals and real alert count.
 4. Open **Insights & Reports**. Select a demo meter and request a forecast. Create an electricity target for one building covering the dates in the imported CSV. The target card shows actual usage, the limit, and percentage used. The bill estimate requires rates you enter; its result is illustrative.
